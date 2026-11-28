@@ -2,7 +2,10 @@ name: Update scores
 
 on:
   schedule:
-    # Times are UTC. 23:00 UTC Sun/Mon/Tue = 10:00 AM Mon/Tue/Wed in Melbourne/Sydney (daylight time).
+    # Times are UTC (Melbourne/Sydney daylight time shown).
+    # 10:30 UTC Sunday = 9:30 PM Sunday, after the last game.
+    - cron: "30 10 * * 0"
+    # 23:00 UTC Sun/Mon/Tue = 10:00 AM Mon/Tue/Wed.
     - cron: "0 23 * * 0,1,2"
   workflow_dispatch: {}   # adds a "Run workflow" button for a manual update
 
