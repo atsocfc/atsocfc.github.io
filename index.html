@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATSOC FC</title>
+<meta name="description" content="ATSOC FC scores, ladder and fixtures">
+<meta name="theme-color" content="#0F1B2D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ATSOC FC">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--dark:#0F1B2D;--panel:#1A2A41;--panel2:#233651;--line:#2C3D57;--light:#F2EFE6;--muted:#A9B3C1;--y:#F5C518;--loss:#E0605A;--draw:#7E8DA3}
+*{box-sizing:border-box;margin:0}
+html{background:var(--dark)}
+body{font-family:Inter,system-ui,sans-serif;color:var(--light);background:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.cond{font-family:"Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+header{padding:calc(18px + env(safe-area-inset-top)) 20px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.crest{width:44px;height:44px;border-radius:12px;background:var(--y);color:var(--dark);display:grid;place-items:center;font:800 26px "Barlow Condensed",sans-serif}
+.brand h1{font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.brand p{font-size:12px;color:var(--muted);margin-top:3px}
+.pos{text-align:right}
+.pos b{display:block;font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--y)}
+.pos span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+main{padding:4px 16px 16px;max-width:720px;margin:0 auto}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+h2{font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--y);margin:22px 4px 10px}
+.card{background:var(--panel);border-radius:18px;padding:18px}
+/* next match */
+.next .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:14px 0 16px}
+.vs .t{font:800 26px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.vs .t.us{color:var(--y)}
+.vs .t.r{text-align:right}
+.vs .x{font:700 20px "Barlow Condensed",sans-serif;color:var(--muted)}
+.vs small{display:block;font:500 12px Inter,sans-serif;color:var(--muted);text-transform:none;margin-top:6px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{background:var(--panel2);border-radius:12px;padding:10px 12px}
+.chip span{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.chip b{font:700 18px "Barlow Condensed",sans-serif;white-space:nowrap}
+.countdown{margin-top:12px;font-size:13px;color:var(--muted)}
+.countdown b{color:var(--light)}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--panel);border-radius:14px;padding:12px 10px;text-align:center}
+.stat b{display:block;font:800 30px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat b.sm{font-size:24px;line-height:30px}
+.stat span{font-size:11px;color:var(--muted)}
+.form{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pill{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:800 16px "Barlow Condensed",sans-serif}
+.W{background:var(--y);color:var(--dark)}.L{background:var(--loss);color:#fff}.D{background:var(--draw);color:#fff}
+/* rows */
+.list{display:flex;flex-direction:column;gap:8px}
+.res{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:12px 14px}
+.res .opp{font:700 19px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.res .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.res .sc{font:800 28px "Barlow Condensed",sans-serif}
+.res .sc.win{color:var(--y)}
+.game{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.game:last-child{border-bottom:0}
+.game .a{text-align:right}
+.game .s{font:800 18px "Barlow Condensed",sans-serif;background:var(--panel2);border-radius:8px;padding:2px 10px;min-width:64px;text-align:center}
+.game .hl{color:var(--y);font-weight:700}
+.game .win{font-weight:700}
+.tabs2{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.tabs2::-webkit-scrollbar{display:none}
+.tabs2 button{flex:0 0 auto;border:0;background:var(--panel);color:var(--muted);font:600 13px Inter,sans-serif;border-radius:999px;padding:8px 14px;cursor:pointer}
+.tabs2 button.on{background:var(--y);color:var(--dark)}
+/* ladder */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:10px 6px;text-align:center}
+td{padding:11px 6px;text-align:center;border-top:1px solid var(--line)}
+th.tm,td.tm{text-align:left}
+td.pts{font-weight:700}
+tr.us td{background:rgba(245,197,24,.14);color:var(--y);font-weight:700}
+tr.us td:first-child{border-radius:10px 0 0 10px}tr.us td:last-child{border-radius:0 10px 10px 0}
+.wide{display:none}
+@media(min-width:560px){.wide{display:table-cell}}
+/* fixtures */
+.fx{display:grid;grid-template-columns:82px 1fr auto;gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:12px 14px}
+.fx .rd{white-space:nowrap;font:700 16px "Barlow Condensed",sans-serif;color:var(--y);text-transform:uppercase;line-height:1.1}
+.fx .opp{font:700 19px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.fx .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.fx .ct{font-size:12px;color:var(--muted);text-align:right}
+.fx.bye .opp{color:var(--muted)}
+.fx.first{outline:2px solid var(--y)}
+.empty{color:var(--muted);text-align:center;padding:28px 10px;font-size:14px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px 8px;line-height:1.6}
+footer a{color:var(--muted)}
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,27,45,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:var(--muted);font:600 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--y)}
+.err{background:#3a2330;color:#ffd6d6;border-radius:14px;padding:14px;font-size:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="crest">A</div>
+    <div><h1 id="teamName">ATSOC FC</h1><p id="league">Loading…</p></div>
+  </div>
+  <div class="pos" id="pos"></div>
+</header>
+
+<main>
+  <section class="view on" id="v-home"></section>
+  <section class="view" id="v-results"></section>
+  <section class="view" id="v-ladder"></section>
+  <section class="view" id="v-fixtures"></section>
+  <footer id="foot"></footer>
+</main>
+
+<nav>
+  <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="results"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg>Scores</button>
+  <button data-v="ladder"><svg viewBox="0 0 24 24"><path d="M8 21V10M12 21V4M16 21v-7M4 21h16"/></svg>Ladder</button>
+  <button data-v="fixtures"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Fixtures</button>
+</nav>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var D, US;
+
+  // Navigation (remembers the tab in the address, e.g. #ladder)
+  function show(v){
+    if(!$('v-'+v)) v = 'home';
+    document.querySelectorAll('.view').forEach(function(el){ el.classList.toggle('on', el.id === 'v-'+v); });
+    document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.addEventListener('click', function(){ history.replaceState(null,'','#'+b.dataset.v); show(b.dataset.v); });
+  });
+  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+
+  // Dates
+  var tz = 'Australia/Melbourne';
+  function todayISO(){ return new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+  function dt(iso){ return new Date(iso+'T12:00:00'); }
+  function fmt(iso, opt){ return iso ? dt(iso).toLocaleDateString('en-AU', opt || {weekday:'short',day:'numeric',month:'short'}) : ''; }
+  function time(t){ return (t||'').replace(/^0/,''); }
+  function daysUntil(iso){ return Math.round((dt(iso) - dt(todayISO())) / 864e5); }
+
+  // Data helpers
+  function played(g){ return g.homeScore !== null && g.awayScore !== null; }
+  function isBye(g){ return g.away === 'BYE' || g.home === 'BYE'; }
+  function ours(g){ return g.home === US || g.away === US; }
+  function view(g){ // from our side
+    var home = g.home === US;
+    var f = home ? g.homeScore : g.awayScore, a = home ? g.awayScore : g.homeScore;
+    return { opp: home ? g.away : g.home, f: f, a: a, r: f > a ? 'W' : f < a ? 'L' : 'D' };
+  }
+  function ladderRow(team){ return D.ladder.filter(function(r){ return r.team === team; })[0]; }
+  function ord(n){ var s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+  function rec(r){ if(!r) return ''; var p=['W'+r.W]; if(r.D) p.push('D'+r.D); p.push('L'+r.L); return ord(r.pos)+' · '+p.join(' ')+' · '+r.PTS+' pts'; }
+
+  function render(){
+    US = D.team;
+    var today = todayISO();
+    var mine = D.games.filter(ours);
+    var results = mine.filter(function(g){ return played(g) && !isBye(g); }).sort(function(a,b){ return b.round - a.round; });
+    var upcoming = mine.filter(function(g){ return !played(g) && (!g.date || g.date >= today); }).sort(function(a,b){ return a.round - b.round; });
+    var next = upcoming.filter(function(g){ return !isBye(g); })[0];
+    var me = ladderRow(US);
+
+    $('teamName').textContent = US;
+    $('league').textContent = D.league + ' · ' + D.venue;
+    $('pos').innerHTML = me ? '<b>'+ord(me.pos)+'</b><span>on ladder</span>' : '';
+
+    // HOME
+    var h = '';
+    if(next){
+      var o = next.home === US ? next.away : next.home, n = daysUntil(next.date);
+      var byeBefore = upcoming[0] && isBye(upcoming[0]) && upcoming[0].round < next.round ? ' · Round '+upcoming[0].round+' is a bye' : '';
+      var when = n === 0 ? '<b>Game day today!</b>' : n === 1 ? 'Kick-off <b>tomorrow</b>' : 'Kick-off in <b>'+n+' days</b>';
+      h += '<h2>Next match</h2><div class="card next"><div class="label">Round '+next.round+esc(byeBefore)+'</div>'
+        + '<div class="vs"><div class="t us">'+esc(US)+'<small>'+esc(rec(me))+'</small></div><div class="x">VS</div>'
+        + '<div class="t r">'+esc(o)+'<small>'+esc(rec(ladderRow(o)))+'</small></div></div>'
+        + '<div class="chips"><div class="chip"><span>Date</span><b>'+esc(fmt(next.date))+'</b></div>'
+        + '<div class="chip"><span>Kick-off</span><b>'+esc(time(next.time))+'</b></div>'
+        + '<div class="chip"><span>Court</span><b>'+esc(next.court)+'</b></div></div>'
+        + '<div class="countdown">'+when+' at '+esc(D.venue)+'</div></div>';
+    } else {
+      h += '<h2>Next match</h2><div class="card empty">No more games scheduled this season.</div>';
+    }
+    if(results.length){
+      var last = results[0], v = view(last);
+      h += '<h2>Last result</h2><div class="res"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+last.round+' · '+esc(fmt(last.date))+'</div></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></div>';
+    }
+    if(me){
+      h += '<h2>Season so far</h2><div class="stats">'
+        + '<div class="stat"><b>'+me.P+'</b><span>Played</span></div>'
+        + '<div class="stat"><b class="sm">'+me.W+'-'+me.D+'-'+me.L+'</b><span>W-D-L</span></div>'
+        + '<div class="stat"><b>'+me.F+'</b><span>Goals for</span></div>'
+        + '<div class="stat"><b>'+me.PTS+'</b><span>Points</span></div></div>';
+      if(results.length){
+        h += '<div class="form">' + results.slice().reverse().map(function(g){ var r=view(g).r; return '<div class="pill '+r+'" title="Round '+g.round+'">'+r+'</div>'; }).join('') + '</div>';
+      }
+    }
+    $('v-home').innerHTML = h;
+
+    // SCORES: our results + every game by round
+    var s = '<h2>'+esc(US)+' results</h2>';
+    s += results.length ? '<div class="list">' + results.map(function(g){ var v=view(g); return '<div class="res"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+g.round+' · '+esc(fmt(g.date))+'</div></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></div>'; }).join('') + '</div>'
+                        : '<div class="card empty">No results yet.</div>';
+    var playedRounds = []; D.games.forEach(function(g){ if(played(g) && playedRounds.indexOf(g.round) < 0) playedRounds.push(g.round); });
+    playedRounds.sort(function(a,b){ return b-a; });
+    if(playedRounds.length){
+      s += '<h2>All scores</h2><div class="tabs2" id="rtabs">' + playedRounds.map(function(r,i){ return '<button data-r="'+r+'"'+(i?'':' class="on"')+'>Round '+r+'</button>'; }).join('') + '</div><div class="card" style="padding:4px 0" id="rgames"></div>';
+    }
+    $('v-results').innerHTML = s;
+    function roundGames(r){
+      $('rgames').innerHTML = D.games.filter(function(g){ return g.round === r && !isBye(g); }).map(function(g){
+        var hw = played(g) && g.homeScore > g.awayScore, aw = played(g) && g.awayScore > g.homeScore;
+        var cls = function(t, w){ return (t === US ? 'hl ' : '') + (w ? 'win' : ''); };
+        return '<div class="game"><div class="a '+cls(g.home,hw)+'">'+esc(g.home)+'</div><div class="s">'+(played(g)? g.homeScore+' – '+g.awayScore : '–')+'</div><div class="'+cls(g.away,aw)+'">'+esc(g.away)+'</div></div>';
+      }).join('');
+    }
+    if(playedRounds.length){
+      roundGames(playedRounds[0]);
+      $('rtabs').addEventListener('click', function(e){
+        var b = e.target.closest('button'); if(!b) return;
+        this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+        roundGames(+b.dataset.r);
+      });
+    }
+
+    // LADDER
+    $('v-ladder').innerHTML = '<h2>Ladder</h2><div class="card" style="padding:8px 10px"><table><tr><th>#</th><th class="tm">Team</th><th>P</th><th>W</th><th class="wide">D</th><th>L</th><th class="wide">F</th><th class="wide">A</th><th>SD</th><th>Pts</th></tr>'
+      + D.ladder.map(function(r){ return '<tr'+(r.team===US?' class="us"':'')+'><td>'+r.pos+'</td><td class="tm">'+esc(r.team)+'</td><td>'+r.P+'</td><td>'+r.W+'</td><td class="wide">'+r.D+'</td><td>'+r.L+'</td><td class="wide">'+r.F+'</td><td class="wide">'+r.A+'</td><td>'+(r.SD>0?'+':'')+r.SD+'</td><td class="pts">'+r.PTS+'</td></tr>'; }).join('')
+      + '</table></div>';
+
+    // FIXTURES
+    var f = '<h2>Coming up</h2>';
+    f += upcoming.length ? '<div class="list">' + upcoming.map(function(g, i){
+      if(isBye(g)) return '<div class="fx bye"><div class="rd">Round '+g.round+'</div><div><div class="opp">Bye</div><div class="meta">'+esc(fmt(g.date))+' · no game</div></div><div class="ct"></div></div>';
+      var o = g.home === US ? g.away : g.home;
+      return '<div class="fx'+(g===next?' first':'')+'"><div class="rd">Round '+g.round+'</div><div><div class="opp">vs '+esc(o)+'</div><div class="meta">'+esc(fmt(g.date))+' · '+esc(time(g.time))+'</div></div><div class="ct">'+esc(g.court)+'</div></div>';
+    }).join('') + '</div>' : '<div class="card empty">No more fixtures this season.</div>';
+    $('v-fixtures').innerHTML = f;
+
+    // FOOTER
+    var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Sunday night &amp; Monday morning<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
+  }
+
+  fetch('data.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(d){ D = d; render(); show(location.hash.slice(1) || 'home'); })
+    .catch(function(e){ $('v-home').innerHTML = '<div class="err">Couldn\'t load the scores right now. Pull down to refresh, or try again in a minute.</div>'; $('league').textContent = ''; });
+})();
+</script>
+</body>
+</html>
