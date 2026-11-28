@@ -252,7 +252,7 @@ nav button.on{color:var(--y)}
 
     // FOOTER
     var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-    $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Sunday night &amp; Monday morning<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
+    $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Mon, Tue &amp; Wed at 10am<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
   }
 
   fetch('data.json?t=' + Date.now(), {cache:'no-store'})
