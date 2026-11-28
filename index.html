@@ -91,6 +91,10 @@ tr.us td:first-child{border-radius:10px 0 0 10px}tr.us td:last-child{border-radi
 .fx .ct{font-size:12px;color:var(--muted);text-align:right}
 .fx.bye .opp{color:var(--muted)}
 .fx.first{outline:2px solid var(--y)}
+.fx .fxs{display:flex;align-items:center;gap:10px}
+.fx .fxs b{font:800 24px "Barlow Condensed",sans-serif}
+.fx .fxs b.win{color:var(--y)}
+.fx .pending{font-size:12px;color:var(--muted);text-align:right}
 .empty{color:var(--muted);text-align:center;padding:28px 10px;font-size:14px}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px 8px;line-height:1.6}
 footer a{color:var(--muted)}
@@ -248,11 +252,21 @@ nav button.on{color:var(--y)}
       var o = g.home === US ? g.away : g.home;
       return '<div class="fx'+(g===next?' first':'')+'"><div class="rd">Round '+g.round+'</div><div><div class="opp">vs '+esc(o)+'</div><div class="meta">'+esc(fmt(g.date))+' · '+esc(time(g.time))+'</div></div><div class="ct">'+esc(g.court)+'</div></div>';
     }).join('') + '</div>' : '<div class="card empty">No more fixtures this season.</div>';
+    var past = mine.filter(function(g){ return played(g) || (g.date && g.date < today); }).sort(function(a,b){ return b.round - a.round; });
+    if(past.length){
+      f += '<h2>Played</h2><div class="list">' + past.map(function(g){
+        if(isBye(g)) return '<div class="fx bye"><div class="rd">Round '+g.round+'</div><div><div class="opp">Bye</div><div class="meta">'+esc(fmt(g.date))+' · no game</div></div><div class="ct"></div></div>';
+        var o = g.home === US ? g.away : g.home;
+        var right = '<div class="pending">Result<br>pending</div>';
+        if(played(g)){ var v = view(g); right = '<div class="fxs"><div class="pill '+v.r+'">'+v.r+'</div><b'+(v.r==='W'?' class="win"':'')+'>'+v.f+'–'+v.a+'</b></div>'; }
+        return '<div class="fx"><div class="rd">Round '+g.round+'</div><div><div class="opp">vs '+esc(o)+'</div><div class="meta">'+esc(fmt(g.date))+' · '+esc(time(g.time))+' · '+esc(g.court)+'</div></div>'+right+'</div>';
+      }).join('') + '</div>';
+    }
     $('v-fixtures').innerHTML = f;
 
     // FOOTER
     var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-    $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Mon, Tue &amp; Wed at 10am<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
+    $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Sun 9:30pm &amp; Mon–Wed 10am<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
   }
 
   fetch('data.json?t=' + Date.now(), {cache:'no-store'})
