@@ -26,6 +26,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 20px 14px;display:flex;alig
 .brand h1{font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
 .brand p{font-size:12px;color:var(--muted);margin-top:3px}
 .pos{text-align:right}
+.pos span{white-space:nowrap}
 .pos b{display:block;font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--y)}
 .pos span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 main{padding:4px 16px 16px;max-width:720px;margin:0 auto}
@@ -104,6 +105,19 @@ nav button{border:0;background:none;color:var(--muted);font:600 11px Inter,sans-
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--y)}
 .err{background:#3a2330;color:#ffd6d6;border-radius:14px;padding:14px;font-size:14px;margin-top:12px}
+.hdr-r{display:flex;align-items:center;gap:12px}
+.refresh{border:0;background:var(--panel);color:var(--light);width:42px;height:42px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.refresh svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--y);color:var(--dark);font:600 13px Inter,sans-serif;padding:10px 16px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:12px;padding:4px;margin:16px 0 4px}
+.seg button{border:0;background:none;color:var(--muted);font:600 14px Inter,sans-serif;padding:9px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--y);color:var(--dark)}
+.game .when{grid-column:1/-1;font-size:11px;color:var(--muted);text-align:center}
+.rdate{text-align:center;color:var(--muted);font-size:12px;padding:12px 14px 4px}
+.byes{text-align:center;color:var(--muted);font-size:12px;padding:10px 14px}
 </style>
 </head>
 <body>
@@ -112,7 +126,7 @@ nav button.on{color:var(--y)}
     <div class="crest">A</div>
     <div><h1 id="teamName">ATSOC FC</h1><p id="league">Loading…</p></div>
   </div>
-  <div class="pos" id="pos"></div>
+  <div class="hdr-r"><div class="pos" id="pos"></div><button class="refresh" id="refresh" type="button" aria-label="Refresh scores" title="Refresh scores"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div>
 </header>
 
 <main>
@@ -130,6 +144,7 @@ nav button.on{color:var(--y)}
   <button data-v="fixtures"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Fixtures</button>
 </nav>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -246,7 +261,7 @@ nav button.on{color:var(--y)}
       + '</table></div>';
 
     // FIXTURES
-    var f = '<h2>Coming up</h2>';
+    var f = '<div class="seg" id="fxseg"><button type="button" data-m="us" class="on">'+esc(US)+'</button><button type="button" data-m="all">All teams</button></div><div id="fx-us"><h2>Coming up</h2>';
     f += upcoming.length ? '<div class="list">' + upcoming.map(function(g, i){
       if(isBye(g)) return '<div class="fx bye"><div class="rd">Round '+g.round+'</div><div><div class="opp">Bye</div><div class="meta">'+esc(fmt(g.date))+' · no game</div></div><div class="ct"></div></div>';
       var o = g.home === US ? g.away : g.home;
@@ -262,17 +277,69 @@ nav button.on{color:var(--y)}
         return '<div class="fx"><div class="rd">Round '+g.round+'</div><div><div class="opp">vs '+esc(o)+'</div><div class="meta">'+esc(fmt(g.date))+' · '+esc(time(g.time))+' · '+esc(g.court)+'</div></div>'+right+'</div>';
       }).join('') + '</div>';
     }
+    var allR = []; for(var k = 1; k <= (D.rounds || 0); k++) allR.push(k);
+    var defR = playedRounds.length ? playedRounds[0] : 1;
+    f += '</div><div id="fx-all" style="display:none"><h2>All teams</h2><div class="tabs2" id="atabs">' + allR.map(function(r){ return '<button type="button" data-r="'+r+'"'+(r===defR?' class="on"':'')+'>Round '+r+'</button>'; }).join('') + '</div><div class="card" style="padding:0 0 4px" id="agames"></div></div>';
     $('v-fixtures').innerHTML = f;
+    function allGames(r){
+      var gs = D.games.filter(function(g){ return g.round === r; });
+      var d = (gs.filter(function(g){ return g.date; })[0] || {}).date;
+      var byes = gs.filter(isBye).map(function(g){ return g.home === 'BYE' ? g.away : g.home; });
+      $('agames').innerHTML = (d ? '<div class="rdate">'+esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))+'</div>' : '')
+        + gs.filter(function(g){ return !isBye(g); }).map(function(g){
+          var hw = played(g) && g.homeScore > g.awayScore, aw = played(g) && g.awayScore > g.homeScore;
+          var cls = function(t, w){ return (t === US ? 'hl ' : '') + (w ? 'win' : ''); };
+          return '<div class="game"><div class="when">'+esc(time(g.time))+(g.court?' · '+esc(g.court):'')+'</div><div class="a '+cls(g.home,hw)+'">'+esc(g.home)+'</div><div class="s">'+(played(g)? g.homeScore+' – '+g.awayScore : 'vs')+'</div><div class="'+cls(g.away,aw)+'">'+esc(g.away)+'</div></div>';
+        }).join('')
+        + (byes.length ? '<div class="byes">Bye: '+esc(byes.join(', '))+'</div>' : '');
+    }
+    if(allR.length){
+      allGames(defR);
+      $('atabs').addEventListener('click', function(e){
+        var b = e.target.closest('button'); if(!b) return;
+        this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+        allGames(+b.dataset.r);
+      });
+    }
+    $('fxseg').addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+      var all = b.dataset.m === 'all';
+      $('fx-us').style.display = all ? 'none' : '';
+      $('fx-all').style.display = all ? '' : 'none';
+      if(all){ var on = $('atabs').querySelector('button.on'); if(on) on.scrollIntoView({block:'nearest',inline:'center'}); }
+    });
 
     // FOOTER
     var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
     $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Sun 9:30pm &amp; Mon–Wed 10am<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
   }
 
-  fetch('data.json?t=' + Date.now(), {cache:'no-store'})
-    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(function(d){ D = d; render(); show(location.hash.slice(1) || 'home'); })
-    .catch(function(e){ $('v-home').innerHTML = '<div class="err">Couldn\'t load the scores right now. Pull down to refresh, or try again in a minute.</div>'; $('league').textContent = ''; });
+  function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2500); }
+  var loading = false;
+  function load(manual){
+    if(loading) return; loading = true;
+    var btn = $('refresh'); btn.classList.add('spin');
+    var first = !D, cur = (document.querySelector('.view.on') || {id:'v-home'}).id.slice(2);
+    fetch('data.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(d){
+        var changed = !D || d.checkedAt !== D.checkedAt;
+        D = d; render(); show(first ? (location.hash.slice(1) || 'home') : cur);
+        if(manual){
+          var when = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'});
+          toast(changed ? 'Scores updated' : 'Up to date · last check '+when);
+        }
+      })
+      .catch(function(){
+        if(first){ $('v-home').innerHTML = '<div class="err">Couldn\'t load the scores right now. Tap the refresh button to try again.</div>'; $('league').textContent = ''; }
+        else if(manual) toast('No connection. Try again.');
+      })
+      .then(function(){ loading = false; btn.classList.remove('spin'); });
+  }
+  $('refresh').addEventListener('click', function(){ load(true); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && D) load(false); });
+  load(false);
 })();
 </script>
 </body>
