@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.2">
+<meta name="app-version" content="2026-11-29.3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -454,7 +454,7 @@ nav button.on{color:var(--y)}
     $('pop-n').textContent = v.f + ' – ' + v.a;
     $('pop-msg').textContent = c.msgs[g.round % c.msgs.length];
     var meta = [];
-    if(me) meta.push((v.r === 'W' && me.pos === 1 ? 'Top of the ladder! ' : 'Now ') + ord(me.pos) + ' on the ladder');
+    if(me) meta.push(me.pos === 1 ? 'Top of the ladder!' : 'Now ' + ord(me.pos) + ' on the ladder');
     if(nx) meta.push('Next: vs ' + (nx.home === US ? nx.away : nx.home) + ', ' + fmt(nx.date));
     $('pop-meta').textContent = meta.join(' · ');
     $('pop-btn').textContent = c.btn;
