@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.1">
+<meta name="app-version" content="2026-11-29.2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -122,6 +122,25 @@ nav button.on{color:var(--y)}
 .lb-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 .lb-btns{display:flex;justify-content:center;gap:16px;padding:12px 12px calc(16px + env(safe-area-inset-bottom))}
 .lb button{border:0;background:var(--panel);color:var(--light);width:48px;height:48px;border-radius:14px;display:grid;place-items:center;cursor:pointer}
+.pop{position:fixed;inset:0;z-index:30;background:rgba(5,10,18,.82);display:none;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+.pop.on{display:flex}
+.pop-card{position:relative;z-index:2;width:100%;max-width:380px;border-radius:24px;padding:28px 22px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:popin .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes popin{from{opacity:0;transform:scale(.85) translateY(20px)}}
+.pop-card.W{background:var(--y);color:var(--dark)}
+.pop-card.L,.pop-card.D{background:var(--panel);color:var(--light);border:2px solid var(--line)}
+.pop-kick{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.14em;opacity:.8}
+.pop-title{font:800 64px/0.95 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:8px 0 14px}
+.pop-score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:0 0 16px}
+.pop-score .t{font:700 17px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.pop-score .n{font:800 40px "Barlow Condensed",sans-serif;white-space:nowrap}
+.pop-msg{font-size:16px;line-height:1.45;font-weight:500;margin:0 4px 14px}
+.pop-meta{font-size:13px;opacity:.85;margin-bottom:18px}
+.pop-btn{width:100%;border:0;border-radius:14px;padding:15px;font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.pop-card.W .pop-btn{background:var(--dark);color:var(--y)}
+.pop-card.L .pop-btn,.pop-card.D .pop-btn{background:var(--y);color:var(--dark)}
+.confetti{position:absolute;z-index:1;top:-20px;width:10px;height:16px;border-radius:2px;opacity:.95;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion: reduce){.pop-card{animation:none}.confetti{display:none}}
 .lb button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .hdr-r{display:flex;align-items:center;gap:12px}
 .refresh{border:0;background:var(--panel);color:var(--light);width:42px;height:42px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
@@ -168,6 +187,16 @@ nav button.on{color:var(--y)}
   <div class="lb-top"><span id="lb-count"></span><button type="button" id="lb-close" aria-label="Close photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="lb-stage" id="lb-stage"><img id="lb-img" alt=""></div>
   <div class="lb-btns"><button type="button" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</div>
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title">
+  <div class="pop-card" id="pop-card">
+    <div class="pop-kick" id="pop-kick"></div>
+    <div class="pop-title" id="pop-title"></div>
+    <div class="pop-score"><div class="t" id="pop-us"></div><div class="n" id="pop-n"></div><div class="t" id="pop-them"></div></div>
+    <p class="pop-msg" id="pop-msg"></p>
+    <div class="pop-meta" id="pop-meta"></div>
+    <button type="button" class="pop-btn" id="pop-btn"></button>
+  </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -385,6 +414,74 @@ nav button.on{color:var(--y)}
       .catch(function(){});
   }
 
+  // Result pop-up: shown once per new result on each phone, for a week after the game.
+  var CHEER = {
+    W: { title: 'Victory!', btn: 'Let\'s go!', msgs: [
+      'What a performance! Every pass, every tackle, every goal. That was ATSOC at its best.',
+      'Three points in the bag! The hard work is paying off. Enjoy this one, then we go again.',
+      'Big win, boys! That\'s the standard now. Keep the energy high and keep climbing.',
+      'Unstoppable tonight! Proud of every single one of you.',
+      'That\'s how it\'s done! Teamwork makes the dream work.',
+      'Another one for the books! Same hunger, same fight, next week.' ] },
+    L: { title: 'We go again', btn: 'Next one\'s ours', msgs: [
+      'Not our night, but we go again. Heads up, learn from it, and come back stronger.',
+      'Tough result, but one game doesn\'t define us. Back to work. Next week is ours.',
+      'We fought to the end. Shake it off, stick together, and bounce back.',
+      'Every great team loses sometimes. What matters is how we respond. Let\'s go!' ] },
+    D: { title: 'All square', btn: 'Onwards', msgs: [
+      'A point is a point! We stayed in the fight. Now let\'s turn draws into wins.',
+      'Level this time, but the hunger\'s there. Next week we finish the job.',
+      'Hard-earned point. Keep building and the wins will come.' ] }
+  };
+  function lastResult(){
+    var rs = D.games.filter(function(g){ return ours(g) && played(g) && !isBye(g); }).sort(function(a,b){ return b.round - a.round; });
+    return rs[0];
+  }
+  function celebrate(force){
+    var g = lastResult(); if(!g) return;
+    var key = 'atsoc-seen-' + g.round + '-' + g.homeScore + '-' + g.awayScore;
+    if(!force){
+      if(!g.date || daysUntil(g.date) < -7) return;
+      try { if(localStorage.getItem(key)) return; } catch(e){ if(celebrate.shown) return; }
+    }
+    var v = view(g), c = CHEER[v.r], me = ladderRow(US);
+    var upcoming = D.games.filter(function(x){ return ours(x) && !played(x) && !isBye(x) && x.date && x.date >= todayISO(); }).sort(function(a,b){ return a.round - b.round; });
+    var nx = upcoming[0];
+    $('pop-card').className = 'pop-card ' + v.r;
+    $('pop-kick').textContent = 'Round ' + g.round + ' · ' + fmt(g.date);
+    $('pop-title').textContent = c.title;
+    $('pop-us').textContent = US; $('pop-them').textContent = v.opp;
+    $('pop-n').textContent = v.f + ' – ' + v.a;
+    $('pop-msg').textContent = c.msgs[g.round % c.msgs.length];
+    var meta = [];
+    if(me) meta.push((v.r === 'W' && me.pos === 1 ? 'Top of the ladder! ' : 'Now ') + ord(me.pos) + ' on the ladder');
+    if(nx) meta.push('Next: vs ' + (nx.home === US ? nx.away : nx.home) + ', ' + fmt(nx.date));
+    $('pop-meta').textContent = meta.join(' · ');
+    $('pop-btn').textContent = c.btn;
+    var pop = $('pop');
+    pop.querySelectorAll('.confetti').forEach(function(x){ x.remove(); });
+    if(v.r === 'W'){
+      var cols = ['#F5C518', '#FFFFFF', '#2F6BFF', '#FFE07A'];
+      for(var i = 0; i < 60; i++){
+        var cf = document.createElement('span');
+        cf.className = 'confetti';
+        cf.style.left = (Math.random() * 100) + '%';
+        cf.style.background = cols[i % cols.length];
+        cf.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+        cf.style.animationDelay = (Math.random() * 0.8) + 's';
+        cf.style.transform = 'rotate(' + Math.round(Math.random() * 360) + 'deg)';
+        pop.appendChild(cf);
+      }
+    }
+    pop.classList.add('on'); celebrate.shown = true;
+    try { localStorage.setItem(key, '1'); } catch(e){}
+    $('pop-btn').focus();
+  }
+  function closePop(){ $('pop').classList.remove('on'); }
+  $('pop-btn').addEventListener('click', closePop);
+  $('pop').addEventListener('click', function(e){ if(e.target === this) closePop(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && $('pop').classList.contains('on')) closePop(); });
+
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2500); }
   var loading = false;
   function load(manual){
@@ -398,6 +495,7 @@ nav button.on{color:var(--y)}
       .then(function(d){
         var changed = !D || d.checkedAt !== D.checkedAt;
         D = d; render(); show(first ? (location.hash.slice(1) || 'home') : cur);
+        if(first) celebrate(/[?&]celebrate=1/.test(location.search));
         if(manual){
           var when = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'});
           toast(changed ? 'Scores updated' : 'Up to date · last check '+when);
