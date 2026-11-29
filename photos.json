@@ -1,6 +1,13 @@
 {
  "photos": [
   {
+   "src": "photos/full/20261129-180248-0297ab04.jpg",
+   "thumb": "photos/thumb/20261129-180248-0297ab04.jpg",
+   "w": 1600,
+   "h": 1069,
+   "date": "20261129"
+  },
+  {
    "src": "photos/full/20261129-111717-4e25502e.jpg",
    "thumb": "photos/thumb/20261129-111717-4e25502e.jpg",
    "w": 1600,
