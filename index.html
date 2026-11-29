@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.5">
+<meta name="app-version" content="2026-11-29.6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -144,6 +144,48 @@ nav button.on{color:var(--y)}
 .confetti{position:absolute;z-index:1;top:-20px;width:10px;height:16px;border-radius:2px;opacity:.95;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (prefers-reduced-motion: reduce){.pop-card{animation:none}.confetti{display:none}}
+.tap{border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+.tap:active{transform:scale(.97)}
+.res.tap,.stat.tap{width:100%}
+.res.tap{text-align:left}
+.form .pill.tap{width:36px;height:36px}
+.res .chev{color:var(--muted);margin-left:-4px}
+.yellow{color:var(--y)}
+.hint{font:500 11px Inter,sans-serif;color:var(--muted);letter-spacing:0;text-transform:none}
+.sheet{position:fixed;inset:0;z-index:25;background:rgba(5,10,18,.75);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet-panel{width:100%;max-width:720px;max-height:86vh;overflow-y:auto;background:var(--dark);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:16px 16px calc(24px + env(safe-area-inset-bottom));animation:slideup .25s ease}
+@keyframes slideup{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion: reduce){.sheet-panel{animation:none}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.sheet-head h3{margin:0;font:800 26px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--y)}
+.sheet-head button{border:0;background:var(--panel);color:var(--light);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.sheet-head button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.sheet h4{font:700 14px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--y);margin:18px 2px 8px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--panel);border-radius:12px;padding:10px 6px;text-align:center}
+.kv b{display:block;font:800 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.kv span{font-size:11px;color:var(--muted)}
+.kv + .kv{margin-top:8px}
+.drow{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;width:100%;background:var(--panel);border-radius:12px;padding:10px 12px;text-align:left;margin-bottom:6px}
+.drow .t{font:700 17px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.drow .m{font-size:12px;color:var(--muted);margin-top:2px}
+.drow .n{font:800 22px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+.info{background:var(--panel);border-radius:12px}
+.info div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.info div:last-child{border-bottom:0}
+.info span{color:var(--muted)}
+.bars{background:var(--panel);border-radius:12px;padding:8px 12px}
+.bar{display:grid;grid-template-columns:30px 1fr 44px;gap:10px;align-items:center;padding:6px 0;font-size:12px}
+.bar .lbl{color:var(--muted)}
+.bar .track{display:flex;flex-direction:column;gap:3px}
+.bar .f,.bar .a{height:8px;border-radius:4px;min-width:3px}
+.bar .f{background:var(--y)}.bar .a{background:#5B6B84}
+.bar .v{text-align:right;font-weight:600}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin:2px 2px 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lad .drow{grid-template-columns:28px 1fr auto}
+.lad .drow.us{outline:2px solid var(--y)}
 .lb button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .hdr-r{display:flex;align-items:center;gap:12px}
 .refresh{border:0;background:var(--panel);color:var(--light);width:42px;height:42px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
@@ -190,6 +232,9 @@ nav button.on{color:var(--y)}
   <div class="lb-top"><span id="lb-count"></span><button type="button" id="lb-close" aria-label="Close photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="lb-stage" id="lb-stage"><img id="lb-img" alt=""></div>
   <div class="lb-btns"><button type="button" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-panel"><div class="sheet-head"><h3 id="sheet-title"></h3><button type="button" id="sheet-close" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sheet-body"></div></div>
 </div>
 <div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title">
   <div class="pop-card" id="pop-card">
@@ -272,16 +317,16 @@ nav button.on{color:var(--y)}
     }
     if(results.length){
       var last = results[0], v = view(last);
-      h += '<h2>Last result</h2><div class="res"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+last.round+' · '+esc(fmt(last.date))+'</div></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></div>';
+      h += '<h2>Last result</h2><button type="button" class="res tap" data-d="match:'+last.round+'" aria-label="Details for round '+last.round+' vs '+esc(v.opp)+'"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+last.round+' · '+esc(fmt(last.date))+' · tap for details</div></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></button>';
     }
     if(me){
-      h += '<h2>Season so far</h2><div class="stats">'
-        + '<div class="stat"><b>'+me.P+'</b><span>Played</span></div>'
-        + '<div class="stat"><b class="sm">'+me.W+'-'+me.D+'-'+me.L+'</b><span>W-D-L</span></div>'
-        + '<div class="stat"><b>'+me.F+'</b><span>Goals for</span></div>'
-        + '<div class="stat"><b>'+me.PTS+'</b><span>Points</span></div></div>';
+      h += '<h2 style="display:flex;justify-content:space-between;align-items:baseline">Season so far <span class="hint">Tap for details</span></h2><div class="stats">'
+        + '<button type="button" class="stat tap" data-d="played"><b>'+me.P+'</b><span>Played</span></button>'
+        + '<button type="button" class="stat tap" data-d="wdl"><b class="sm">'+me.W+'-'+me.D+'-'+me.L+'</b><span>W-D-L</span></button>'
+        + '<button type="button" class="stat tap" data-d="goals"><b>'+me.F+'</b><span>Goals for</span></button>'
+        + '<button type="button" class="stat tap" data-d="points"><b>'+me.PTS+'</b><span>Points</span></button></div>';
       if(results.length){
-        h += '<div class="form">' + results.slice().reverse().map(function(g){ var r=view(g).r; return '<div class="pill '+r+'" title="Round '+g.round+'">'+r+'</div>'; }).join('') + '</div>';
+        h += '<div class="form">' + results.slice().reverse().map(function(g){ var r=view(g).r; return '<button type="button" class="pill tap '+r+'" data-d="match:'+g.round+'" aria-label="Round '+g.round+' details">'+r+'</button>'; }).join('') + '</div>';
       }
     }
     $('v-home').innerHTML = h;
@@ -514,6 +559,91 @@ nav button.on{color:var(--y)}
     $('pop').classList.add('on');
     $('pop-btn').focus();
   }
+  // Details panel for the Home screen's result, stats and form badges.
+  function myGames(){ return D.games.filter(function(g){ return ours(g) && played(g) && !isBye(g); }).sort(function(a,b){ return a.round - b.round; }); }
+  function myByes(){ var t = todayISO(); return D.games.filter(function(g){ return ours(g) && isBye(g) && g.date && g.date <= t; }); }
+  var WORD = {W:'Win', L:'Loss', D:'Draw'};
+  function gameRow(g){
+    var v = view(g);
+    return '<button type="button" class="drow tap" data-d="match:'+g.round+'"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="t">vs '+esc(v.opp)+'</div><div class="m">Round '+g.round+' · '+esc(fmt(g.date))+'</div></div><div class="n'+(v.r==='W'?' yellow':'')+'">'+v.f+'–'+v.a+'</div></button>';
+  }
+  function kv(items){ return '<div class="kv">' + items.map(function(x){ return '<div><b>'+x[0]+'</b><span>'+esc(x[1])+'</span></div>'; }).join('') + '</div>'; }
+  function openSheet(title, body){
+    $('sheet-title').textContent = title;
+    $('sheet-body').innerHTML = body;
+    $('sheet').classList.add('on'); document.body.style.overflow = 'hidden';
+    $('sheet').querySelector('.sheet-panel').scrollTop = 0;
+    $('sheet-close').focus();
+  }
+  function closeSheet(){ $('sheet').classList.remove('on'); document.body.style.overflow = ''; }
+  function details(kind){
+    var gs = myGames(), me = ladderRow(US), b = '';
+    if(kind.indexOf('match:') === 0){
+      var r = +kind.slice(6), g = gs.filter(function(x){ return x.round === r; })[0]; if(!g) return;
+      var v = view(g);
+      b += kv([[WORD[v.r], 'Result'], [v.f+'–'+v.a, 'Score'], [(v.f-v.a>0?'+':'')+(v.f-v.a), 'Goal difference']]);
+      b += '<h4>Match</h4><div class="info"><div><span>Date</span><b>'+esc(fmt(g.date,{weekday:'long',day:'numeric',month:'long'}))+'</b></div><div><span>Kick-off</span><b>'+esc(time(g.time))+'</b></div><div><span>Court</span><b>'+esc(g.court)+'</b></div><div><span>Venue</span><b>'+esc(D.venue)+'</b></div></div>';
+      var others = D.games.filter(function(x){ return x.round === r && !isBye(x); });
+      b += '<h4>All scores · Round '+r+'</h4><div class="card" style="padding:4px 0">' + others.map(function(x){
+        var hw = played(x) && x.homeScore > x.awayScore, aw = played(x) && x.awayScore > x.homeScore;
+        var cls = function(t, w){ return (t === US ? 'hl ' : '') + (w ? 'win' : ''); };
+        return '<div class="game"><div class="when">'+esc(time(x.time))+(x.court?' · '+esc(x.court):'')+'</div><div class="a '+cls(x.home,hw)+'">'+esc(x.home)+'</div><div class="s">'+(played(x)? x.homeScore+' – '+x.awayScore : 'vs')+'</div><div class="'+cls(x.away,aw)+'">'+esc(x.away)+'</div></div>';
+      }).join('') + '</div>';
+      openSheet('vs ' + v.opp, b);
+    } else if(kind === 'played'){
+      var byes = myByes(), nx = nextGame();
+      b += kv([[gs.length, 'Played'], [byes.length, byes.length === 1 ? 'Bye' : 'Byes'], [nx ? 'R'+nx.round : '–', 'Next round']]);
+      b += '<h4>Every game</h4>' + gs.slice().reverse().map(gameRow).join('');
+      if(byes.length) b += '<p class="m" style="color:var(--muted);font-size:12px;margin:8px 4px 0">Bye: ' + byes.map(function(x){ return 'Round '+x.round+' ('+fmt(x.date)+')'; }).join(', ') + '</p>';
+      openSheet('Games played', b);
+    } else if(kind === 'wdl'){
+      var by = {W:[], D:[], L:[]}; gs.forEach(function(g){ by[view(g).r].push(g); });
+      var pct = gs.length ? Math.round(by.W.length / gs.length * 100) : 0;
+      b += kv([[by.W.length, 'Won'], [by.D.length, 'Drawn'], [by.L.length, 'Lost']]);
+      b += kv([[pct + '%', 'Win rate'], [gs.length ? (gs.length - by.L.length) + '/' + gs.length : '–', 'Unbeaten games'], [streak(gs), 'Current run']]);
+      [['W','Wins'],['D','Draws'],['L','Losses']].forEach(function(k){ if(by[k[0]].length) b += '<h4>'+k[1]+'</h4>' + by[k[0]].slice().reverse().map(gameRow).join(''); });
+      openSheet('Wins, draws & losses', b);
+    } else if(kind === 'goals'){
+      var F = 0, A = 0, best = null, mx = 1;
+      gs.forEach(function(g){ var v = view(g); F += v.f; A += v.a; mx = Math.max(mx, v.f, v.a); if(!best || (v.f - v.a) > (best.v.f - best.v.a)) best = {g:g, v:v}; });
+      var n = gs.length || 1;
+      b += kv([[F, 'Scored'], [A, 'Conceded'], [(F-A>0?'+':'')+(F-A), 'Goal difference']]);
+      b += kv([[(F/n).toFixed(1), 'Scored per game'], [(A/n).toFixed(1), 'Conceded per game'], [best && best.v.f > best.v.a ? best.v.f+'–'+best.v.a : '–', 'Biggest win']]);
+      if(best && best.v.f > best.v.a) b += '<p style="color:var(--muted);font-size:12px;margin:8px 4px 0">Biggest win: '+best.v.f+'–'+best.v.a+' vs '+esc(best.v.opp)+', Round '+best.g.round+'</p>';
+      b += '<h4>Game by game</h4><div class="legend"><span><i style="background:var(--y)"></i>Scored</span><span><i style="background:#5B6B84"></i>Conceded</span></div><div class="bars">' + gs.map(function(g){
+        var v = view(g);
+        return '<div class="bar"><div class="lbl">R'+g.round+'</div><div class="track" title="vs '+esc(v.opp)+'"><div class="f" style="width:'+(v.f/mx*100)+'%"></div><div class="a" style="width:'+(v.a/mx*100)+'%"></div></div><div class="v">'+v.f+'–'+v.a+'</div></div>';
+      }).join('') + '</div>';
+      openSheet('Goals', b);
+    } else if(kind === 'points'){
+      var tot = 0, rows = gs.map(function(g){ var v = view(g), p = v.r === 'W' ? 3 : v.r === 'D' ? 1 : 0; tot += p; return {g:g, v:v, p:p, tot:tot}; });
+      b += kv([[me ? me.PTS : tot, 'Points'], [me ? ord(me.pos) : '–', 'On the ladder'], [gs.length ? (tot / gs.length).toFixed(1) : '–', 'Points per game']]);
+      if(me){
+        var i = D.ladder.indexOf(me), near = D.ladder.slice(Math.max(0, i - 2), i + 3);
+        b += '<h4>Ladder around us</h4><div class="lad">' + near.map(function(r){
+          var gap = r.PTS - me.PTS, txt = r.team === US ? 'Us' : gap > 0 ? gap + (gap === 1 ? ' pt' : ' pts') + ' ahead of us' : gap < 0 ? (-gap) + (gap === -1 ? ' pt' : ' pts') + ' behind us' : 'Level on points';
+          return '<div class="drow'+(r.team===US?' us':'')+'"><div class="n" style="text-align:left">'+r.pos+'</div><div><div class="t">'+esc(r.team)+'</div><div class="m">'+txt+'</div></div><div class="n">'+r.PTS+'</div></div>';
+        }).join('') + '</div>';
+      }
+      b += '<h4>Points by round</h4>' + rows.slice().reverse().map(function(x){
+        return '<button type="button" class="drow tap" data-d="match:'+x.g.round+'"><div class="pill '+x.v.r+'">'+x.v.r+'</div><div><div class="t">vs '+esc(x.v.opp)+'</div><div class="m">Round '+x.g.round+' · '+x.v.f+'–'+x.v.a+' · total '+x.tot+'</div></div><div class="n'+(x.p?' yellow':'')+'">+'+x.p+'</div></button>';
+      }).join('');
+      openSheet('Points', b);
+    }
+  }
+  function streak(gs){
+    if(!gs.length) return '–';
+    var last = view(gs[gs.length-1]).r, n = 0;
+    for(var i = gs.length - 1; i >= 0 && view(gs[i]).r === last; i--) n++;
+    return n + ' ' + (last === 'W' ? (n === 1 ? 'win' : 'wins') : last === 'L' ? (n === 1 ? 'loss' : 'losses') : (n === 1 ? 'draw' : 'draws'));
+  }
+  function onDetail(e){ var t = e.target.closest('[data-d]'); if(t && D) details(t.dataset.d); }
+  $('v-home').addEventListener('click', onDetail);
+  $('sheet-body').addEventListener('click', onDetail);
+  $('sheet-close').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', function(e){ if(e.target === this) closeSheet(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && $('sheet').classList.contains('on')) closeSheet(); });
+
   function closePop(){ $('pop').classList.remove('on'); }
   $('pop-btn').addEventListener('click', closePop);
   $('pop').addEventListener('click', function(e){ if(e.target === this) closePop(); });
