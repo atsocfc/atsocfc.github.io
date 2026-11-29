@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.8">
+<meta name="app-version" content="2026-11-29.9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -146,6 +146,8 @@ nav button.on{color:var(--y)}
 .pop-btn:focus-visible{outline:none}
 @media (prefers-reduced-motion: reduce){.pop-btn,.pop-btn::before{animation:none}}
 .pop-card.W .pop-btn{--btn-bg:var(--dark);color:var(--y)}
+.pop-card.W .pop-btn{box-shadow:0 0 0 4px #0F1B2D}
+.pop-card.W .pop-btn::before{inset:-8px;opacity:1;filter:blur(14px);border-radius:20px}
 .pop-card.L .pop-btn,.pop-card.D .pop-btn{--btn-bg:var(--y);color:var(--dark)}
 .confetti{position:absolute;z-index:1;top:-20px;width:10px;height:16px;border-radius:2px;opacity:.95;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
