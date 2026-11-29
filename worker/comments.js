@@ -31,9 +31,13 @@ async function sha(s) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 async function likeInfo(env, item, device) {
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM likes WHERE item = ?').bind(item).first();
-  const mine = device ? await env.DB.prepare('SELECT 1 AS x FROM likes WHERE item = ? AND device = ?').bind(item, device).first() : null;
-  return { likes: n ? n.n : 0, liked: !!mine };
+  const rows = await env.DB.prepare('SELECT device, name FROM likes WHERE item = ? ORDER BY created_at ASC LIMIT 500').bind(item).all();
+  const list = rows.results || [];
+  return {
+    likes: list.length,
+    liked: !!device && list.some(r => r.device === device),
+    likers: list.map(r => r.name || 'Someone')
+  };
 }
 
 export default {
@@ -88,14 +92,17 @@ export default {
         return json(req, { comment: row });
       }
 
-      // Like or unlike (one per phone).
+      // Like or unlike (one per phone). A like records the person's name so others can see who liked it.
       if (req.method === 'POST' && url.pathname === '/like') {
         const d = await req.json().catch(() => ({}));
-        const item = String(d.item || ''), device = String(d.device || '');
+        const item = String(d.item || ''), device = String(d.device || ''), name = clean(d.name, MAX_NAME);
         if (!ITEM.test(item) || !DEVICE.test(device)) return json(req, { error: 'Bad request' }, 400);
         const mine = await env.DB.prepare('SELECT 1 AS x FROM likes WHERE item = ? AND device = ?').bind(item, device).first();
         if (mine) await env.DB.prepare('DELETE FROM likes WHERE item = ? AND device = ?').bind(item, device).run();
-        else await env.DB.prepare('INSERT OR IGNORE INTO likes (item, device) VALUES (?, ?)').bind(item, device).run();
+        else {
+          if (!name) return json(req, { error: 'Please add your name' }, 400);
+          await env.DB.prepare('INSERT OR IGNORE INTO likes (item, device, name) VALUES (?, ?, ?)').bind(item, device, name).run();
+        }
         return json(req, await likeInfo(env, item, device));
       }
 
