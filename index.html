@@ -6,6 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
+<meta name="app-version" content="2026-11-29.1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -370,6 +371,20 @@ nav button.on{color:var(--y)}
   $('lb-stage').addEventListener('touchend', function(e){ if(tx === null) return; var dx = e.changedTouches[0].clientX - tx; tx = null; if(Math.abs(dx) > 40) lbShow(lbI + (dx < 0 ? 1 : -1)); });
   $('lb-stage').addEventListener('click', function(e){ if(e.target === this) closeLb(); });
 
+  // New app version? Reload once so phones with the app on the home screen get it.
+  var APP_V = (document.querySelector('meta[name="app-version"]') || {}).content;
+  function checkVersion(){
+    fetch('./?v=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.text() : ''; })
+      .then(function(t){
+        var m = t.match(/name="app-version" content="([^"]+)"/);
+        if(!m || !APP_V || m[1] === APP_V) return;
+        try { if(sessionStorage.getItem('reloadedFor') === m[1]) return; sessionStorage.setItem('reloadedFor', m[1]); } catch(e){}
+        fetch('./', {cache:'reload'}).catch(function(){}).then(function(){ location.reload(); });
+      })
+      .catch(function(){});
+  }
+
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2500); }
   var loading = false;
   function load(manual){
@@ -393,6 +408,7 @@ nav button.on{color:var(--y)}
         else if(manual) toast('No connection. Try again.');
       })
       .then(function(){ loading = false; btn.classList.remove('spin'); });
+    checkVersion();
   }
   $('refresh').addEventListener('click', function(){ load(true); });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && D) load(false); });
