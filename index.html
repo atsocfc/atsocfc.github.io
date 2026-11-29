@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.7">
+<meta name="app-version" content="2026-11-29.8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -129,7 +129,7 @@ nav button.on{color:var(--y)}
 .pop-card.W{background:var(--y);color:var(--dark)}
 .pop-card.N{background:var(--dark);color:var(--light);border:2px solid var(--y)}
 .pop-card.N .pop-title{color:var(--y);font-size:52px}
-.pop-card.N .pop-btn{background:var(--y);color:var(--dark)}
+.pop-card.N .pop-btn{--btn-bg:var(--y);color:var(--dark)}
 .pop-card.L,.pop-card.D{background:var(--panel);color:var(--light);border:2px solid var(--line)}
 .pop-kick{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.14em;opacity:.8}
 .pop-title{font:800 64px/0.95 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:8px 0 14px}
@@ -138,9 +138,15 @@ nav button.on{color:var(--y)}
 .pop-score .n{font:800 40px "Barlow Condensed",sans-serif;white-space:nowrap}
 .pop-msg{font-size:16px;line-height:1.45;font-weight:500;margin:0 4px 14px}
 .pop-meta{font-size:13px;opacity:.85;margin-bottom:18px}
-.pop-btn{width:100%;border:0;border-radius:14px;padding:15px;font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
-.pop-card.W .pop-btn{background:var(--dark);color:var(--y)}
-.pop-card.L .pop-btn,.pop-card.D .pop-btn{background:var(--y);color:var(--dark)}
+@property --glow{syntax:'<angle>';initial-value:0deg;inherits:false}
+.pop-btn{--btn-bg:var(--dark);--glow-colors:#2F6BFF,#8B5CF6,#EC4899,#F5C518,#22D3EE,#2F6BFF;position:relative;width:100%;border:2.5px solid transparent;border-radius:14px;padding:14px;font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:linear-gradient(var(--btn-bg),var(--btn-bg)) padding-box,conic-gradient(from var(--glow),var(--glow-colors)) border-box;animation:glow-spin 3s linear infinite}
+.pop-btn::before{content:"";position:absolute;inset:-3px;border-radius:16px;background:conic-gradient(from var(--glow),var(--glow-colors));filter:blur(12px);opacity:.7;z-index:-1;animation:glow-spin 3s linear infinite}
+@keyframes glow-spin{to{--glow:360deg}}
+.pop-btn:focus{outline:none}
+.pop-btn:focus-visible{outline:none}
+@media (prefers-reduced-motion: reduce){.pop-btn,.pop-btn::before{animation:none}}
+.pop-card.W .pop-btn{--btn-bg:var(--dark);color:var(--y)}
+.pop-card.L .pop-btn,.pop-card.D .pop-btn{--btn-bg:var(--y);color:var(--dark)}
 .confetti{position:absolute;z-index:1;top:-20px;width:10px;height:16px;border-radius:2px;opacity:.95;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (prefers-reduced-motion: reduce){.pop-card{animation:none}.confetti{display:none}}
