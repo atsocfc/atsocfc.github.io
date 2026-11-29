@@ -1,0 +1,12 @@
+{
+  // Cloudflare Worker for the app's comments and likes.
+  // Deployed automatically by Cloudflare (Workers Builds) from this folder.
+  "name": "atsoc-comments",
+  "main": "comments.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "atsoc-comments", "database_id": "75905848-ebc2-4e85-9c30-515e465b37e6" }
+  ]
+}
