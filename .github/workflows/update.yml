@@ -2,11 +2,14 @@ name: Update scores
 
 on:
   schedule:
-    # Times are UTC (Melbourne/Sydney daylight time shown).
-    # 10:30 UTC Sunday = 9:30 PM Sunday, after the last game.
-    - cron: "30 10 * * 0"
-    # 23:00 UTC Sun/Mon/Tue = 10:00 AM Mon/Tue/Wed.
-    - cron: "0 23 * * 0,1,2"
+    # Times are UTC (Melbourne/Sydney daylight time shown). GitHub can start
+    # scheduled runs late or skip them when busy, so there are backup times,
+    # and none are exactly on the hour (the busiest moment).
+    # Sunday night after the games: 9:30, 10:30 and 11:30 PM.
+    - cron: "30 10,11,12 * * 0"
+    # Mon/Tue/Wed: 10:07 AM, with a backup at 2:07 PM.
+    - cron: "7 23 * * 0,1,2"
+    - cron: "7 3 * * 1,2,3"
   workflow_dispatch: {}   # adds a "Run workflow" button for a manual update
 
 permissions:
