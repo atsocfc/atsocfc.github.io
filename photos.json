@@ -1,6 +1,41 @@
 {
  "photos": [
   {
+   "src": "photos/full/20261129-183242-4b14a407.jpg",
+   "thumb": "photos/thumb/20261129-183242-4b14a407.jpg",
+   "w": 1600,
+   "h": 1069,
+   "date": "20261129"
+  },
+  {
+   "src": "photos/full/20261129-182919-57fca655.jpg",
+   "thumb": "photos/thumb/20261129-182919-57fca655.jpg",
+   "w": 1600,
+   "h": 1069,
+   "date": "20261129"
+  },
+  {
+   "src": "photos/full/20261129-182703-6f893192.jpg",
+   "thumb": "photos/thumb/20261129-182703-6f893192.jpg",
+   "w": 1600,
+   "h": 1069,
+   "date": "20261129"
+  },
+  {
+   "src": "photos/full/20261129-182437-f5c46550.jpg",
+   "thumb": "photos/thumb/20261129-182437-f5c46550.jpg",
+   "w": 1600,
+   "h": 1069,
+   "date": "20261129"
+  },
+  {
+   "src": "photos/full/20261129-182119-900c54f3.jpg",
+   "thumb": "photos/thumb/20261129-182119-900c54f3.jpg",
+   "w": 1600,
+   "h": 1069,
+   "date": "20261129"
+  },
+  {
    "src": "photos/full/20261129-181816-58e4bda2.jpg",
    "thumb": "photos/thumb/20261129-181816-58e4bda2.jpg",
    "w": 1600,
