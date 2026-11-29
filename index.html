@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.10">
+<meta name="app-version" content="2026-11-30.1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -183,6 +183,33 @@ nav button.on{color:var(--y)}
 .sheet-head h3{margin:0;font:800 26px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--y)}
 .sheet-head button{border:0;background:var(--panel);color:var(--light);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
 .sheet-head button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.social{margin-top:6px}
+.soc-bar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.like-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--light);border-radius:999px;padding:9px 16px;min-height:44px;font:600 15px Inter,sans-serif;cursor:pointer}
+.like-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.like-btn.on{color:#FF5A6E;border-color:#FF5A6E}
+.like-btn.on svg{fill:#FF5A6E}
+.cc{font-size:13px;color:var(--muted)}
+.clist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.cmt{background:var(--panel);border-radius:12px;padding:10px 12px}
+.cmeta{font-size:12px;color:var(--muted);margin-bottom:3px}
+.cmeta b{color:var(--y);font-weight:700}
+.ctext{font-size:15px;line-height:1.4;word-wrap:break-word}
+.soc-msg{font-size:13px;color:var(--muted);padding:6px 2px}
+.cform{display:flex;flex-direction:column;gap:8px;background:var(--panel);border-radius:14px;padding:12px}
+.cform input,.cform textarea{width:100%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:11px 12px;font:16px Inter,sans-serif;resize:vertical}
+.cform input:focus,.cform textarea:focus{outline:2px solid var(--y);outline-offset:0;border-color:transparent}
+.cform .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cerr{font-size:13px;color:#FF9A9A}
+.cpost{border:0;background:var(--y);color:var(--dark);font:800 17px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;border-radius:10px;padding:11px 22px;min-height:44px;cursor:pointer}
+.cpost:disabled,.like-btn:disabled{opacity:.6}
+.soc-mini{display:inline-flex;gap:10px;font-size:12px;color:var(--muted);margin-top:3px}
+.soc-mini:empty{display:none}
+.lb-btns .lb-soc{width:auto;padding:0 14px;gap:6px;display:inline-flex;align-items:center;font:600 14px Inter,sans-serif}
+.lb-btns .lb-soc svg{fill:none}
+.lb-btns #lb-like.on{color:#FF5A6E}
+.lb-btns #lb-like.on svg{fill:#FF5A6E;stroke:#FF5A6E}
 .sheet h4{font:700 14px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--y);margin:18px 2px 8px}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kv div{background:var(--panel);border-radius:12px;padding:10px 6px;text-align:center}
@@ -253,7 +280,7 @@ nav button.on{color:var(--y)}
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="lb-top"><span id="lb-count"></span><button type="button" id="lb-close" aria-label="Close photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="lb-stage" id="lb-stage"><img id="lb-img" alt=""></div>
-  <div class="lb-btns"><button type="button" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="lb-btns"><button type="button" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" id="lb-like" class="lb-soc" aria-label="Like this photo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.2 4.5c2 0 3.4 1.1 4.8 2.8 1.4-1.7 2.8-2.8 4.8-2.8 3.6 0 5.8 3.5 4.5 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg><span></span></button><button type="button" id="lb-cmt" class="lb-soc" aria-label="Comments on this photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span></span></button><button type="button" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="sheet-panel"><div class="sheet-head"><h3 id="sheet-title"></h3><button type="button" id="sheet-close" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sheet-body"></div></div>
@@ -339,7 +366,7 @@ nav button.on{color:var(--y)}
     }
     if(results.length){
       var last = results[0], v = view(last);
-      h += '<h2>Last result</h2><button type="button" class="res tap" data-d="match:'+last.round+'" aria-label="Details for round '+last.round+' vs '+esc(v.opp)+'"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+last.round+' · '+esc(fmt(last.date))+' · tap for details</div></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></button>';
+      h += '<h2>Last result</h2><button type="button" class="res tap" data-d="match:'+last.round+'" aria-label="Details for round '+last.round+' vs '+esc(v.opp)+'"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+last.round+' · '+esc(fmt(last.date))+' · tap for details</div><span class="soc-mini" data-soc="match:'+last.round+'"></span></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></button>';
     }
     if(me){
       h += '<h2 style="display:flex;justify-content:space-between;align-items:baseline">Season so far <span class="hint">Tap for details</span></h2><div class="stats">'
@@ -355,7 +382,7 @@ nav button.on{color:var(--y)}
 
     // SCORES: our results + every game by round
     var s = '<h2>'+esc(US)+' results</h2>';
-    s += results.length ? '<div class="list">' + results.map(function(g){ var v=view(g); return '<div class="res"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+g.round+' · '+esc(fmt(g.date))+'</div></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></div>'; }).join('') + '</div>'
+    s += results.length ? '<div class="list">' + results.map(function(g){ var v=view(g); return '<div class="res"><div class="pill '+v.r+'">'+v.r+'</div><div><div class="opp">vs '+esc(v.opp)+'</div><div class="meta">Round '+g.round+' · '+esc(fmt(g.date))+'</div><span class="soc-mini" data-soc="match:'+g.round+'"></span></div><div class="sc'+(v.r==='W'?' win':'')+'">'+v.f+'–'+v.a+'</div></div>'; }).join('') + '</div>'
                         : '<div class="card empty">No results yet.</div>';
     var playedRounds = []; D.games.forEach(function(g){ if(played(g) && playedRounds.indexOf(g.round) < 0) playedRounds.push(g.round); });
     playedRounds.sort(function(a,b){ return b-a; });
@@ -435,6 +462,7 @@ nav button.on{color:var(--y)}
     });
 
     renderPhotos();
+    loadSummary();
 
     // FOOTER
     var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
@@ -455,6 +483,7 @@ nav button.on{color:var(--y)}
     $('lb-img').alt = 'Photo ' + (lbI+1) + ' of ' + PH.length;
     $('lb-count').textContent = (lbI+1) + ' / ' + PH.length;
     var nx = PH[(lbI+1) % PH.length]; if(nx){ var pre = new Image(); pre.src = nx.src; }
+    drawLbSocial();
   }
   function openLb(i){ lastFocus = document.activeElement; lbShow(i); $('lb').classList.add('on'); document.body.style.overflow = 'hidden'; $('lb-close').focus(); }
   function closeLb(){ $('lb').classList.remove('on'); document.body.style.overflow = ''; if(lastFocus) lastFocus.focus(); }
@@ -624,7 +653,9 @@ nav button.on{color:var(--y)}
         var cls = function(t, w){ return (t === US ? 'hl ' : '') + (w ? 'win' : ''); };
         return '<div class="game"><div class="when">'+esc(time(x.time))+(x.court?' · '+esc(x.court):'')+'</div><div class="a '+cls(x.home,hw)+'">'+esc(x.home)+'</div><div class="s">'+(played(x)? x.homeScore+' – '+x.awayScore : 'vs')+'</div><div class="'+cls(x.away,aw)+'">'+esc(x.away)+'</div></div>';
       }).join('') + '</div>';
+      b += '<h4>Likes &amp; comments</h4>' + socialHtml('match:' + r);
       openSheet('vs ' + v.opp, b);
+      initSocials();
     } else if(kind === 'played'){
       var byes = myByes(), nx = nextGame();
       b += kv([[gs.length, 'Played'], [byes.length, byes.length === 1 ? 'Bye' : 'Byes'], [nx ? 'R'+nx.round : '–', 'Next round']]);
@@ -678,6 +709,122 @@ nav button.on{color:var(--y)}
   $('sheet-close').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', function(e){ if(e.target === this) closeSheet(); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && $('sheet').classList.contains('on')) closeSheet(); });
+
+  // ---- Likes & comments (stored by the atsoc-comments Cloudflare service) ----
+  var API = 'https://atsoc-comments.aljaid-bahtiar.workers.dev';
+  var DEVICE = (function(){
+    var k = 'atsoc-device', v = '';
+    try { v = localStorage.getItem(k) || ''; } catch(e){}
+    if(!/^[A-Za-z0-9-]{8,64}$/.test(v)){
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('d' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+      try { localStorage.setItem(k, v); } catch(e){}
+    }
+    return v;
+  })();
+  var SOC = {};
+  function myName(){ try { return localStorage.getItem('atsoc-name') || ''; } catch(e){ return ''; } }
+  function saveName(n){ try { localStorage.setItem('atsoc-name', n); } catch(e){} }
+  function photoId(p){ return 'photo:' + p.src.split('/').pop().replace(/\.[a-z]+$/i, ''); }
+  function ago(iso){
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if(s < 60) return 'just now'; if(s < 3600) return Math.floor(s/60) + 'm ago';
+    if(s < 86400) return Math.floor(s/3600) + 'h ago'; if(s < 604800) return Math.floor(s/86400) + 'd ago';
+    return new Date(iso).toLocaleDateString('en-AU', {day:'numeric', month:'short'});
+  }
+  function api(path, body){
+    return fetch(API + path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {cache:'no-store'})
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok && !d.error) d.error = 'Something went wrong'; return d; }); });
+  }
+  function loadSummary(){
+    var ids = D.games.filter(function(g){ return ours(g) && played(g) && !isBye(g); }).map(function(g){ return 'match:' + g.round; })
+      .concat(PH.map(photoId));
+    if(!ids.length) return;
+    api('/summary?items=' + encodeURIComponent(ids.join(',')) + '&device=' + DEVICE).then(function(d){
+      if(d && d.items){ SOC = d.items; drawMinis(); drawLbSocial(); }
+    }).catch(function(){});
+  }
+  function socialChanged(item, patch){
+    var x = SOC[item] || (SOC[item] = {likes:0, liked:false, comments:0});
+    for(var k in patch) x[k] = patch[k];
+    drawMinis(); drawLbSocial();
+  }
+  function drawMinis(){
+    document.querySelectorAll('[data-soc]').forEach(function(el){
+      var x = SOC[el.dataset.soc], parts = [];
+      if(x && x.likes) parts.push('❤ ' + x.likes);
+      if(x && x.comments) parts.push('💬 ' + x.comments);
+      el.innerHTML = parts.map(function(t){ return '<span>' + t + '</span>'; }).join('');
+    });
+  }
+  function drawLbSocial(){
+    if(!PH.length) return;
+    var x = SOC[photoId(PH[lbI])] || {likes:0, liked:false, comments:0};
+    $('lb-like').classList.toggle('on', !!x.liked);
+    $('lb-like').setAttribute('aria-pressed', x.liked ? 'true' : 'false');
+    $('lb-like').querySelector('span').textContent = x.likes ? x.likes : '';
+    $('lb-cmt').querySelector('span').textContent = x.comments ? x.comments : '';
+  }
+  $('lb-like').addEventListener('click', function(){
+    var item = photoId(PH[lbI]), btn = this; btn.disabled = true;
+    api('/like', {item:item, device:DEVICE}).then(function(d){ if(!d.error) socialChanged(item, {likes:d.likes, liked:d.liked}); })
+      .catch(function(){ toast('No connection. Try again.'); }).then(function(){ btn.disabled = false; });
+  });
+  $('lb-cmt').addEventListener('click', function(){
+    var p = PH[lbI];
+    openSheet('Photo comments', '<img src="'+esc(p.thumb)+'" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px">' + socialHtml(photoId(p)));
+    initSocials();
+  });
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.2 4.5c2 0 3.4 1.1 4.8 2.8 1.4-1.7 2.8-2.8 4.8-2.8 3.6 0 5.8 3.5 4.5 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
+  function socialHtml(item){
+    return '<div class="social" data-item="'+esc(item)+'"><div class="soc-bar"><button type="button" class="like-btn" aria-pressed="false">'+HEART+'<span class="lc">Like</span></button><span class="cc"></span></div>'
+      + '<div class="clist"><div class="soc-msg">Loading comments…</div></div>'
+      + '<form class="cform" novalidate><input class="cname" maxlength="30" placeholder="Your name" autocomplete="nickname" aria-label="Your name">'
+      + '<textarea class="cbody" maxlength="500" rows="2" placeholder="Write a comment…" aria-label="Comment"></textarea>'
+      + '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
+      + '<div class="crow"><span class="cerr" role="status"></span><button type="submit" class="cpost">Post</button></div></form></div>';
+  }
+  function initSocials(){ document.querySelectorAll('#sheet-body .social').forEach(initSocial); }
+  function initSocial(root){
+    var item = root.dataset.item, list = root.querySelector('.clist'), lb = root.querySelector('.like-btn'), f = root.querySelector('.cform');
+    f.querySelector('.cname').value = myName();
+    function drawLike(d){
+      lb.querySelector('.lc').textContent = d.likes ? d.likes + (d.likes === 1 ? ' like' : ' likes') : 'Like';
+      lb.classList.toggle('on', !!d.liked); lb.setAttribute('aria-pressed', d.liked ? 'true' : 'false');
+    }
+    function drawComments(cs){
+      root.querySelector('.cc').textContent = cs.length ? cs.length + (cs.length === 1 ? ' comment' : ' comments') : '';
+      list.innerHTML = cs.length ? cs.map(function(c){
+        return '<div class="cmt"><div class="cmeta"><b>'+esc(c.name)+'</b> · '+esc(ago(c.created_at))+'</div><div class="ctext">'+esc(c.body).replace(/\n/g,'<br>')+'</div></div>';
+      }).join('') : '<div class="soc-msg">No comments yet. Be the first!</div>';
+    }
+    function load(){
+      return api('/comments?item=' + encodeURIComponent(item) + '&device=' + DEVICE).then(function(d){
+        if(d.error) throw new Error(d.error);
+        drawLike(d); drawComments(d.comments || []);
+        socialChanged(item, {likes:d.likes, liked:d.liked, comments:(d.comments || []).length});
+      });
+    }
+    load().catch(function(){ list.innerHTML = '<div class="soc-msg">Comments aren\'t available right now. Try again later.</div>'; });
+    lb.addEventListener('click', function(){
+      lb.disabled = true;
+      api('/like', {item:item, device:DEVICE}).then(function(d){ if(!d.error){ drawLike(d); socialChanged(item, {likes:d.likes, liked:d.liked}); } })
+        .catch(function(){ toast('No connection. Try again.'); }).then(function(){ lb.disabled = false; });
+    });
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var name = f.querySelector('.cname').value.trim(), body = f.querySelector('.cbody').value.trim(), err = f.querySelector('.cerr'), btn = f.querySelector('.cpost');
+      err.textContent = '';
+      if(!name){ err.textContent = 'Add your name first'; f.querySelector('.cname').focus(); return; }
+      if(!body){ err.textContent = 'Write a comment first'; f.querySelector('.cbody').focus(); return; }
+      saveName(name); btn.disabled = true; btn.textContent = 'Posting…';
+      api('/comments', {item:item, name:name, body:body, website:f.querySelector('.hp').value}).then(function(d){
+        if(d.error){ err.textContent = d.error; return; }
+        f.querySelector('.cbody').value = '';
+        return load().then(function(){ var last = list.lastElementChild; if(last) last.scrollIntoView({block:'nearest'}); });
+      }).catch(function(){ err.textContent = 'No connection. Try again.'; })
+        .then(function(){ btn.disabled = false; btn.textContent = 'Post'; });
+    });
+  }
 
   function closePop(){
     $('pop').classList.remove('on');
