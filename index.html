@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-29.3">
+<meta name="app-version" content="2026-11-29.4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -127,6 +127,9 @@ nav button.on{color:var(--y)}
 .pop-card{position:relative;z-index:2;width:100%;max-width:380px;border-radius:24px;padding:28px 22px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:popin .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes popin{from{opacity:0;transform:scale(.85) translateY(20px)}}
 .pop-card.W{background:var(--y);color:var(--dark)}
+.pop-card.N{background:var(--dark);color:var(--light);border:2px solid var(--y)}
+.pop-card.N .pop-title{color:var(--y);font-size:52px}
+.pop-card.N .pop-btn{background:var(--y);color:var(--dark)}
 .pop-card.L,.pop-card.D{background:var(--panel);color:var(--light);border:2px solid var(--line)}
 .pop-kick{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.14em;opacity:.8}
 .pop-title{font:800 64px/0.95 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:8px 0 14px}
@@ -414,13 +417,14 @@ nav button.on{color:var(--y)}
       .catch(function(){});
   }
 
-  // Result pop-up: shown once per new result on each phone, for a week after the game.
+  // Pop-ups: the result (win/loss/draw) from game day until the Thursday after,
+  // shown every time the app is opened; a pre-game boost from Friday until kick-off.
   var CHEER = {
     W: { title: 'Victory!', btn: 'Let\'s go!', msgs: [
       'What a performance! Every pass, every tackle, every goal. That was ATSOC at its best.',
       'Three points in the bag! The hard work is paying off. Enjoy this one, then we go again.',
       'Big win, boys! That\'s the standard now. Keep the energy high and keep climbing.',
-      'Unstoppable tonight! Proud of every single one of you.',
+      'Unstoppable! Proud of every single one of you.',
       'That\'s how it\'s done! Teamwork makes the dream work.',
       'Another one for the books! Same hunger, same fight, next week.' ] },
     L: { title: 'We go again', btn: 'Next one\'s ours', msgs: [
@@ -431,50 +435,83 @@ nav button.on{color:var(--y)}
     D: { title: 'All square', btn: 'Onwards', msgs: [
       'A point is a point! We stayed in the fight. Now let\'s turn draws into wins.',
       'Level this time, but the hunger\'s there. Next week we finish the job.',
-      'Hard-earned point. Keep building and the wins will come.' ] }
+      'Hard-earned point. Keep building and the wins will come.' ] },
+    N: { btn: 'Let\'s go ATSOC!', msgs: [
+      'This is our week. Bring the energy, play for each other, and let\'s get the three points.',
+      'Rest up, drink plenty of water and get there early. Every one of us matters this Sunday.',
+      'Focus, intensity, teamwork. Let\'s show them what ATSOC is about.',
+      'Same hunger as always. One game at a time. Let\'s go!',
+      'Big game coming. Sharp passes, strong defence, finish our chances.',
+      'Leave everything on the court. Win it together.' ] }
   };
   function lastResult(){
-    var rs = D.games.filter(function(g){ return ours(g) && played(g) && !isBye(g); }).sort(function(a,b){ return b.round - a.round; });
-    return rs[0];
+    return D.games.filter(function(g){ return ours(g) && played(g) && !isBye(g); }).sort(function(a,b){ return b.round - a.round; })[0];
   }
-  function celebrate(force){
-    var g = lastResult(); if(!g) return;
-    var key = 'atsoc-seen-' + g.round + '-' + g.homeScore + '-' + g.awayScore;
-    if(!force){
-      if(!g.date || daysUntil(g.date) < -7) return;
-      try { if(localStorage.getItem(key)) return; } catch(e){ if(celebrate.shown) return; }
+  function nextGame(){
+    var t = todayISO();
+    return D.games.filter(function(g){ return ours(g) && !played(g) && !isBye(g) && g.date && g.date >= t; }).sort(function(a,b){ return a.round - b.round; })[0];
+  }
+  function whichPopup(){
+    var g = lastResult();
+    if(g && g.date){
+      var since = -daysUntil(g.date), toThu = (4 - dt(g.date).getDay() + 7) % 7;
+      if(since >= 0 && since <= toThu) return 'result';
     }
-    var v = view(g), c = CHEER[v.r], me = ladderRow(US);
-    var upcoming = D.games.filter(function(x){ return ours(x) && !played(x) && !isBye(x) && x.date && x.date >= todayISO(); }).sort(function(a,b){ return a.round - b.round; });
-    var nx = upcoming[0];
-    $('pop-card').className = 'pop-card ' + v.r;
-    $('pop-kick').textContent = 'Round ' + g.round + ' · ' + fmt(g.date);
-    $('pop-title').textContent = c.title;
-    $('pop-us').textContent = US; $('pop-them').textContent = v.opp;
-    $('pop-n').textContent = v.f + ' – ' + v.a;
-    $('pop-msg').textContent = c.msgs[g.round % c.msgs.length];
-    var meta = [];
-    if(me) meta.push(me.pos === 1 ? 'Top of the ladder!' : 'Now ' + ord(me.pos) + ' on the ladder');
-    if(nx) meta.push('Next: vs ' + (nx.home === US ? nx.away : nx.home) + ', ' + fmt(nx.date));
-    $('pop-meta').textContent = meta.join(' · ');
-    $('pop-btn').textContent = c.btn;
+    var n = nextGame();
+    if(n){
+      var until = daysUntil(n.date), dow = dt(todayISO()).getDay();
+      if(until >= 0 && until <= 2 && (dow === 5 || dow === 6 || until === 0)) return 'next';
+    }
+    return null;
+  }
+  function confetti(on){
     var pop = $('pop');
     pop.querySelectorAll('.confetti').forEach(function(x){ x.remove(); });
-    if(v.r === 'W'){
-      var cols = ['#F5C518', '#FFFFFF', '#2F6BFF', '#FFE07A'];
-      for(var i = 0; i < 60; i++){
-        var cf = document.createElement('span');
-        cf.className = 'confetti';
-        cf.style.left = (Math.random() * 100) + '%';
-        cf.style.background = cols[i % cols.length];
-        cf.style.animationDuration = (2.2 + Math.random() * 2) + 's';
-        cf.style.animationDelay = (Math.random() * 0.8) + 's';
-        cf.style.transform = 'rotate(' + Math.round(Math.random() * 360) + 'deg)';
-        pop.appendChild(cf);
-      }
+    if(!on) return;
+    var cols = ['#F5C518', '#FFFFFF', '#2F6BFF', '#FFE07A'];
+    for(var i = 0; i < 60; i++){
+      var cf = document.createElement('span');
+      cf.className = 'confetti';
+      cf.style.left = (Math.random() * 100) + '%';
+      cf.style.background = cols[i % cols.length];
+      cf.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+      cf.style.animationDelay = (Math.random() * 0.8) + 's';
+      pop.appendChild(cf);
     }
-    pop.classList.add('on'); celebrate.shown = true;
-    try { localStorage.setItem(key, '1'); } catch(e){}
+  }
+  function showPopup(kind){
+    kind = kind || whichPopup();
+    var me = ladderRow(US), meta = [], g, c;
+    if(kind === 'result'){
+      g = lastResult(); if(!g) return;
+      var v = view(g); c = CHEER[v.r];
+      var n = nextGame();
+      $('pop-card').className = 'pop-card ' + v.r;
+      $('pop-kick').textContent = 'Round ' + g.round + ' · ' + fmt(g.date);
+      $('pop-title').textContent = c.title;
+      $('pop-us').textContent = US; $('pop-them').textContent = v.opp;
+      $('pop-n').textContent = v.f + ' – ' + v.a;
+      $('pop-msg').textContent = c.msgs[g.round % c.msgs.length];
+      if(me) meta.push(me.pos === 1 ? 'Top of the ladder!' : 'Now ' + ord(me.pos) + ' on the ladder');
+      if(n) meta.push('Next: vs ' + (n.home === US ? n.away : n.home) + ', ' + fmt(n.date));
+      confetti(v.r === 'W');
+    } else if(kind === 'next'){
+      g = nextGame(); if(!g) return;
+      c = CHEER.N;
+      var opp = g.home === US ? g.away : g.home, them = ladderRow(opp), until = daysUntil(g.date);
+      $('pop-card').className = 'pop-card N';
+      $('pop-kick').textContent = 'Round ' + g.round + ' · ' + fmt(g.date) + ' · ' + time(g.time);
+      $('pop-title').textContent = until === 0 ? 'Match day!' : 'Game on ' + dt(g.date).toLocaleDateString('en-AU', {weekday:'long'});
+      $('pop-us').textContent = US; $('pop-them').textContent = opp;
+      $('pop-n').textContent = 'vs';
+      $('pop-msg').textContent = c.msgs[g.round % c.msgs.length];
+      if(me && them) meta.push('Us: ' + ord(me.pos) + ' (' + me.PTS + ' pts) · Them: ' + ord(them.pos) + ' (' + them.PTS + ' pts)');
+      meta.push('Kick-off ' + time(g.time) + ' at ' + D.venue + (g.court ? ', ' + g.court : ''));
+      confetti(false);
+    } else return;
+    $('pop-meta').textContent = meta.join(' · ');
+    $('pop-btn').textContent = c.btn;
+    $('pop').classList.add('on');
     $('pop-btn').focus();
   }
   function closePop(){ $('pop').classList.remove('on'); }
@@ -483,7 +520,7 @@ nav button.on{color:var(--y)}
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && $('pop').classList.contains('on')) closePop(); });
 
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2500); }
-  var loading = false;
+  var loading = false, wantPop = true, hiddenAt = 0;
   function load(manual){
     if(loading) return; loading = true;
     var btn = $('refresh'); btn.classList.add('spin');
@@ -495,7 +532,7 @@ nav button.on{color:var(--y)}
       .then(function(d){
         var changed = !D || d.checkedAt !== D.checkedAt;
         D = d; render(); show(first ? (location.hash.slice(1) || 'home') : cur);
-        if(first) celebrate(/[?&]celebrate=1/.test(location.search));
+        if(wantPop){ wantPop = false; showPopup(/[?&]celebrate=1/.test(location.search) ? 'result' : /[?&]boost=1/.test(location.search) ? 'next' : null); }
         if(manual){
           var when = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'});
           toast(changed ? 'Scores updated' : 'Up to date · last check '+when);
@@ -509,7 +546,12 @@ nav button.on{color:var(--y)}
     checkVersion();
   }
   $('refresh').addEventListener('click', function(){ load(true); });
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && D) load(false); });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden'){ hiddenAt = Date.now(); return; }
+    if(!D) return;
+    if(hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000 && !$('pop').classList.contains('on')) wantPop = true;
+    load(false);
+  });
   load(false);
 })();
 </script>
