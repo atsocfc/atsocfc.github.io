@@ -3,7 +3,7 @@
  "league": "Futsal · Sunday Mens Yellow · Spring 26/27",
  "venue": "Bundoora",
  "source": "https://socialsport.leagueup.com/fixtures_results/2954?venue_id=38",
- "checkedAt": "2026-11-30T23:11:50.323Z",
+ "checkedAt": "2026-12-01T11:43:36.662Z",
  "rounds": 12,
  "games": [
   {
@@ -323,8 +323,8 @@
    "court": "Court 1",
    "home": "It Just Got Messi",
    "away": "BBC",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 11,
+   "awayScore": 1
   },
   {
    "round": 6,
@@ -700,6 +700,19 @@
  "ladder": [
   {
    "pos": 1,
+   "team": "It Just Got Messi",
+   "P": 6,
+   "W": 4,
+   "L": 2,
+   "D": 0,
+   "B": 0,
+   "F": 31,
+   "A": 20,
+   "SD": 11,
+   "PTS": 12
+  },
+  {
+   "pos": 2,
    "team": "ATSOC FC",
    "P": 5,
    "W": 4,
@@ -712,7 +725,7 @@
    "PTS": 12
   },
   {
-   "pos": 2,
+   "pos": 3,
    "team": "Blue Ballers",
    "P": 6,
    "W": 3,
@@ -725,7 +738,7 @@
    "PTS": 11
   },
   {
-   "pos": 3,
+   "pos": 4,
    "team": "Colombia FC",
    "P": 5,
    "W": 3,
@@ -738,7 +751,7 @@
    "PTS": 10
   },
   {
-   "pos": 4,
+   "pos": 5,
    "team": "Bral FC",
    "P": 6,
    "W": 3,
@@ -749,19 +762,6 @@
    "A": 22,
    "SD": 1,
    "PTS": 10
-  },
-  {
-   "pos": 5,
-   "team": "It Just Got Messi",
-   "P": 5,
-   "W": 3,
-   "L": 2,
-   "D": 0,
-   "B": 0,
-   "F": 20,
-   "A": 19,
-   "SD": 1,
-   "PTS": 9
   },
   {
    "pos": 6,
@@ -844,14 +844,14 @@
   {
    "pos": 12,
    "team": "BBC",
-   "P": 0,
+   "P": 1,
    "W": 0,
-   "L": 0,
+   "L": 1,
    "D": 0,
    "B": 0,
-   "F": 0,
-   "A": 0,
-   "SD": 0,
+   "F": 1,
+   "A": 11,
+   "SD": -10,
    "PTS": 0
   }
  ]
