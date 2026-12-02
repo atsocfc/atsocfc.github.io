@@ -431,6 +431,46 @@ export default {
         return json(req, { ok: true, ...r });
       }
 
+      // ---- Squad (players, numbers, positions) and match line-ups, set on the admin page ----
+      if (req.method === 'GET' && url.pathname === '/squad') {
+        const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'squad'").first();
+        const lu = (await env.DB.prepare('SELECT round, formation, slots, subs, at FROM lineups').all()).results || [];
+        return json(req, {
+          players: row ? JSON.parse(row.value) : [],
+          lineups: Object.fromEntries(lu.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), at: r.at }]))
+        });
+      }
+      if (req.method === 'POST' && ['/squad', '/lineup'].includes(url.pathname)) {
+        const d = await req.json().catch(() => ({}));
+        const gate = await adminGate(req, env, d.code);
+        if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
+        if (gate !== 'ok') return json(req, { error: 'That code is not right' }, 403);
+        const POS = ['GK', 'DEF', 'WING', 'PIV'];
+        if (url.pathname === '/squad') {
+          if (!Array.isArray(d.players) || d.players.length > 40) return json(req, { error: 'Bad request' }, 400);
+          const players = d.players.map(x => ({ id: /^p\d{1,4}$/.test(x.id) ? x.id : null, name: clean(x.name, 24), num: Math.max(0, Math.min(99, parseInt(x.num, 10) || 0)), pos: POS.includes(x.pos) ? x.pos : 'WING' }))
+            .filter(x => x.id && x.name);
+          await env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('squad', ?)").bind(JSON.stringify(players)).run();
+          return json(req, { ok: true, players });
+        }
+        const round = parseInt(d.round, 10);
+        if (!round || round > 99) return json(req, { error: 'Bad request' }, 400);
+        if (d.clear) { await env.DB.prepare('DELETE FROM lineups WHERE round = ?').bind(round).run(); return json(req, { ok: true }); }
+        const formation = ['diamond', 'box', 'three'].includes(d.formation) ? d.formation : 'diamond';
+        const slots = {}, ids = /^p\d{1,4}$/;
+        for (const [k, v] of Object.entries(d.slots || {})) if (/^[a-z]{1,3}$/.test(k) && ids.test(v)) slots[k] = v;
+        const subs = (Array.isArray(d.subs) ? d.subs : []).filter(v => ids.test(v)).slice(0, 20);
+        await env.DB.prepare('INSERT OR REPLACE INTO lineups (round, formation, slots, subs) VALUES (?, ?, ?, ?)').bind(round, formation, JSON.stringify(slots), JSON.stringify(subs)).run();
+        let sent = null;
+        if (d.notify) {
+          const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'squad'").first();
+          const sq = row ? JSON.parse(row.value) : [], nm = id => (sq.find(p => p.id === id) || {}).name || '?';
+          const start = Object.values(slots).map(nm).join(', ');
+          sent = await sendAll(env, { title: '📋 Line-up is out: ' + (clean(d.label, 80) || 'Round ' + round), body: 'Starting: ' + start + (subs.length ? '. Subs: ' + subs.map(nm).join(', ') : '') + '.', tag: 'lineup-' + round, url: 'https://atsocfc.github.io/#home' });
+        }
+        return json(req, { ok: true, sent });
+      }
+
       // Reminder pop-up (e.g. "Payment to Matt $10") shown after the result pop-up. Edited on the admin page.
       if (req.method === 'GET' && url.pathname === '/reminder') {
         const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'reminder'").first();

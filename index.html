@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.13">
+<meta name="app-version" content="2026-12-02.14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -110,6 +110,31 @@ nav button.on{color:var(--y)}
 .err{background:#3a2330;color:#ffd6d6;border-radius:14px;padding:14px;font-size:14px;margin-top:12px}
 /* gallery */
 .gal-head{display:flex;justify-content:space-between;align-items:baseline}
+
+/* Futsal court + line-up */
+.court{position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(180deg,#1C4C86 0 12.5%,#1A467C 12.5% 25%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.court-lines{position:absolute;inset:0;width:100%;height:100%}
+.court-lines *{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2;vector-effect:non-scaling-stroke}
+.court-lines .f{fill:rgba(255,255,255,.55);stroke:none}
+.court-lines .g{fill:rgba(255,255,255,.75);stroke:none}
+.slot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:78px}
+.tok{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#18315A,#0B1A33);border:2.5px solid var(--y);box-shadow:0 4px 12px rgba(0,0,0,.4);flex:none}
+.tok .tn{font:800 20px/1 "Barlow Condensed",sans-serif;color:#fff}
+.tok.gk{background:linear-gradient(160deg,#F97316,#C2410C);border-color:#FFE7A3}
+.tl{font:700 12px Inter,sans-serif;color:#fff;background:rgba(5,12,24,.72);padding:2px 7px;border-radius:999px;white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
+.slot .pos{font:700 9.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.empty-tok{width:46px;height:46px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);display:grid;place-items:center;color:rgba(255,255,255,.7);font:700 20px Inter,sans-serif}
+.bench{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;margin-top:12px}
+.bench .bp{display:flex;flex-direction:column;align-items:center;gap:3px;width:66px}
+.bench .tok{width:38px;height:38px}.bench .tok .tn{font-size:16px}
+.bench .tl{background:var(--panel2);font-size:11px}
+.lu-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px}
+.lu-head span{font-size:12px;color:var(--muted)}
+.lu-sub{font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:center;margin-top:14px}
+.sq-list .sqr{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.sq-list .sqr .tok{width:38px;height:38px}.sq-list .sqr .tok .tn{font-size:16px}
+.sq-list .sqr b{display:block;font-size:15px}.sq-list .sqr small{color:var(--muted);font-size:12px}
+.lnk2{border:0;background:none;color:var(--light);font:600 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 4px;display:block;margin:6px auto 0}
 /* Instagram-style gallery: view switch, feed posts and a tight grid */
 .gtabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin:4px -16px 2px}
 .gtabs button{border:0;background:none;color:var(--muted);padding:12px 0 10px;display:grid;place-items:center;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -501,7 +526,8 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
         + '<div class="chips"><div class="chip"><span>Date</span><b>'+esc(fmt(next.date))+'</b></div>'
         + '<div class="chip"><span>Kick-off</span><b>'+esc(time(next.time))+'</b></div>'
         + '<div class="chip"><span>Court</span><b>'+esc(next.court)+'</b></div></div>'
-        + '<div class="countdown">'+when+' at '+esc(D.venue)+'</div></div>';
+        + '<div class="countdown">'+when+' at '+esc(D.venue)+'</div></div>'
+        + '<div id="lineup-slot" data-round="'+next.round+'"></div>';
     } else {
       h += '<h2>Next match</h2><div class="card empty">No more games scheduled this season.</div>';
     }
@@ -607,6 +633,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
 
     // FOOTER
     var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    drawLineup();
     $('foot').innerHTML = 'Updated '+esc(checked)+' · checks the league every few hours<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a> · <button type="button" class="lnk" id="all-ann">Announcements</button><br><span id="nf-foot"></span>';
     drawAnn(); drawNotify();
   }
@@ -942,6 +969,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
         var cls = function(t, w){ return (t === US ? 'hl ' : '') + (w ? 'win' : ''); };
         return '<div class="game"><div class="when">'+esc(time(x.time))+(x.court?' · '+esc(x.court):'')+'</div><div class="a '+cls(x.home,hw)+'">'+esc(x.home)+'</div><div class="s">'+(played(x)? x.homeScore+' – '+x.awayScore : 'vs')+'</div><div class="'+cls(x.away,aw)+'">'+esc(x.away)+'</div></div>';
       }).join('') + '</div>';
+      if(SQ.lineups && SQ.lineups[r]) b += '<h4>Line-up</h4>' + lineupHtml(SQ.lineups[r]);
       b += '<h4>Likes &amp; comments</h4>' + socialHtml('match:' + r);
       openSheet('vs ' + v.opp, b);
       initSocials();
@@ -1303,6 +1331,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     var w = e.target.closest('[data-who]'); if(w){ whoOpen[w.dataset.who] = !whoOpen[w.dataset.who]; drawAnn(); return; }
     var rb = e.target.closest('[data-rsvp]'); if(rb){ answer(rb); return; }
     if(e.target.closest('#adm-open')) openAdmin();
+    if(e.target.closest('#sq-open')) openSquad();
     var on = e.target.closest('#ntf-on'); if(on) enablePush(on);
     if(e.target.closest('#ntf-later')){ ls('atsoc-ntf-later', String(Date.now() + 14 * 864e5)); drawNotify(); }
   });
@@ -1430,6 +1459,52 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     }).catch(function(){}).then(function(){ pushOn = false; ls('atsoc-ntf-later', String(Date.now() + 365 * 864e5)); drawNotify(); toast('Notifications off'); });
   }
 
+  // ---- Futsal court + line-up (shared look with the admin page) ----
+  var FORMS = {
+    diamond: {label: 'Diamond 1-2-1', slots: [['gk', 'Goalkeeper', 50, 86], ['d', 'Defender', 50, 64], ['lw', 'Left wing', 18, 43], ['rw', 'Right wing', 82, 43], ['p', 'Pivot', 50, 19]]},
+    box: {label: 'Box 2-2', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 27, 62], ['dr', 'Defender', 73, 62], ['al', 'Winger', 27, 27], ['ar', 'Winger', 73, 27]]},
+    three: {label: '3-1', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 17, 58], ['dc', 'Defender', 50, 64], ['dr', 'Defender', 83, 58], ['p', 'Pivot', 50, 21]]}
+  };
+  var POSN = {GK: 'Goalkeeper', DEF: 'Defender', WING: 'Winger', PIV: 'Pivot'};
+  var COURT_SVG = '<svg class="court-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">'
+    + '<rect x="6" y="6" width="288" height="388" rx="4"/><line x1="6" y1="200" x2="294" y2="200"/><circle cx="150" cy="200" r="34"/><circle cx="150" cy="200" r="2.5" class="f"/>'
+    + '<path d="M84 394 Q84 318 150 318 Q216 318 216 394"/><path d="M84 6 Q84 82 150 82 Q216 82 216 6"/>'
+    + '<circle cx="150" cy="334" r="2.5" class="f"/><circle cx="150" cy="66" r="2.5" class="f"/>'
+    + '<rect x="128" y="394" width="44" height="5" class="g"/><rect x="128" y="1" width="44" height="5" class="g"/></svg>';
+  function tokHtml(p, extra){
+    return '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + (extra || '') + '"><span class="tn">' + (p.num != null ? p.num : '') + '</span></span><span class="tl">' + esc(p.name) + '</span>';
+  }
+  var SQ = {players: [], lineups: {}};
+  function pl(id){ for(var i = 0; i < SQ.players.length; i++) if(SQ.players[i].id === id) return SQ.players[i]; return null; }
+  function lineupHtml(lu){
+    var f = FORMS[lu.formation] || FORMS.diamond, h = '<div class="court">' + COURT_SVG;
+    f.slots.forEach(function(sl){
+      var p = pl(lu.slots[sl[0]]);
+      h += '<div class="slot" style="left:'+sl[2]+'%;top:'+sl[3]+'%">' + (p ? tokHtml(p) : '<span class="empty-tok">?</span><span class="pos">'+sl[1]+'</span>') + '</div>';
+    });
+    h += '</div>';
+    var subs = (lu.subs || []).map(pl).filter(Boolean);
+    if(subs.length) h += '<div class="lu-sub">Subs</div><div class="bench">' + subs.map(function(p){ return '<div class="bp">' + tokHtml(p) + '</div>'; }).join('') + '</div>';
+    return h;
+  }
+  function drawLineup(){
+    var el = $('lineup-slot'); if(!el) return;
+    var lu = SQ.lineups && SQ.lineups[el.dataset.round];
+    el.innerHTML = lu ? '<div class="lu-head"><h2 style="margin:0">Line-up</h2><span>' + esc((FORMS[lu.formation] || FORMS.diamond).label) + '</span></div>' + lineupHtml(lu)
+      + '<button type="button" class="lnk2" id="sq-open">Full squad</button>' : '';
+  }
+  function openSquad(){
+    var order = {GK: 0, DEF: 1, WING: 2, PIV: 3};
+    var ps = SQ.players.slice().sort(function(a, b){ return order[a.pos] - order[b.pos] || a.num - b.num; });
+    openSheet('Squad · ' + ps.length + ' players', '<div class="sq-list">' + ps.map(function(p){
+      return '<div class="sqr">' + '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + '"><span class="tn">' + p.num + '</span></span><div><b>' + esc(p.name) + '</b><small>' + esc(POSN[p.pos] || '') + '</small></div></div>';
+    }).join('') + '</div>');
+  }
+  function loadSquad(){
+    fetch(API + '/squad', {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(!d) return; SQ = {players: d.players || [], lineups: d.lineups || {}}; drawLineup();
+    }).catch(function(){});
+  }
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2500); }
   var loading = false, wantPop = true, hiddenAt = 0;
   function load(manual){
@@ -1451,7 +1526,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
       fetch(API + '/recent', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
       new Promise(function(res){ setTimeout(function(){ res(null); }, 4000); })
     ]);
-    loadAnn();
+    loadAnn(); loadSquad();
     fetch('data.json?t=' + Date.now(), {cache:'no-store'})
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
       .then(function(d){ return photos.then(function(p){ PH = (p && p.photos) || []; return d; }); })

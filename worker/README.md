@@ -20,3 +20,8 @@ Comments and likes for the ATSOC FC app. Cloudflare deploys this folder automati
 - Images are stored in the KV namespace `atsoc-photos` (binding `PHOTOS`, keys `photo/<id>/full|thumb`); the list is the D1 table `photos`.
 - Deleting a GitHub-gallery photo (photos/full) only hides it in the app (D1 table `photo_hidden`); the file stays in the repo.
 - Short videos (max 25 MB) are uploaded raw to `POST /videos/upload` (header `X-Admin-Code`), stored in KV at `video/<id>`, with a poster/thumbnail at `photo/<id>/full|thumb` (`POST /videos/poster`). `GET /video/<id>` supports Range requests (needed by iPhones). Rows in D1 `photos` have `kind = 'video'`.
+
+## Squad and line-ups
+
+- Squad (players, numbers, positions) is in D1 `config.squad` (JSON). Edited on the admin page (Line-up tab → Edit squad).
+- Line-ups per round are in the D1 table `lineups` (formation diamond/box/three, `slots` = position → player id, `subs` = player ids). `GET /squad` returns both; `POST /lineup` and `POST /squad` need the admin code.

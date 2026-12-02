@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.14">
+<meta name="app-version" content="2026-12-02.15">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
@@ -28,7 +28,7 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:16px;position:rela
 .menu a,.menu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--light);font:600 14px Inter,sans-serif;padding:12px;border-radius:10px;text-decoration:none;cursor:pointer}
 .menu a:hover,.menu button:hover{background:var(--dark)}
 .menu button{color:#FF8A8A}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,27,45,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,27,45,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
 nav button{border:0;background:none;color:var(--muted);font:600 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--y)}
@@ -41,6 +41,39 @@ nav button.on{color:var(--y)}
 .chk-inline input{width:20px;height:20px;accent-color:var(--y);margin:0;flex:none}
 .two{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
 .two>div{display:flex;flex-direction:column;gap:10px}
+
+/* Line-up builder */
+.court{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(180deg,#1C4C86 0 12.5%,#1A467C 12.5% 25%)}
+.court-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.court-lines *{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2;vector-effect:non-scaling-stroke}
+.court-lines .f{fill:rgba(255,255,255,.55);stroke:none}.court-lines .g{fill:rgba(255,255,255,.75);stroke:none}
+.slot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:84px;padding:4px 0;border-radius:14px}
+.slot.over,.zone.over{outline:2px dashed var(--y);outline-offset:2px;background:rgba(245,197,24,.12)}
+.tok{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#18315A,#0B1A33);border:2.5px solid var(--y);box-shadow:0 4px 12px rgba(0,0,0,.4);flex:none}
+.tok .tn{font:800 20px/1 "Barlow Condensed",sans-serif;color:#fff}
+.tok.gk{background:linear-gradient(160deg,#F97316,#C2410C);border-color:#FFE7A3}
+.tl{font:700 12px Inter,sans-serif;color:#fff;background:rgba(5,12,24,.72);padding:2px 7px;border-radius:999px;white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
+.slot .pos,.pp .pos{font:700 9.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.empty-tok{width:46px;height:46px;border-radius:50%;border:2px dashed rgba(255,255,255,.5);display:grid;place-items:center;color:rgba(255,255,255,.75);font:700 22px Inter,sans-serif}
+[data-pid]{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+[data-pid].sel .tok{box-shadow:0 0 0 4px rgba(245,197,24,.55),0 4px 12px rgba(0,0,0,.4);transform:scale(1.08)}
+[data-pid].dragging{opacity:.35}
+.dragghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) scale(1.12);display:flex;flex-direction:column;align-items:center;gap:3px}
+.zone{min-height:84px;background:var(--panel);border-radius:16px;padding:12px 8px;display:flex;flex-wrap:wrap;gap:12px 6px;justify-content:center;align-content:flex-start}
+.zone .pp{width:72px}
+.zone .tl{background:var(--dark)}
+.zone .ph{color:var(--muted);font-size:13px;align-self:center;text-align:center;width:100%;pointer-events:none}
+select{width:100%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:12px;font:16px Inter,sans-serif}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchips button{flex:1;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:999px;padding:9px 6px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
+.fchips button.on{background:var(--y);border-color:var(--y);color:var(--dark)}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin:12px 4px 10px;line-height:1.5}
+.lu-stat{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+.sqe{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.sqe-row{display:grid;grid-template-columns:58px 1fr 92px 36px;gap:6px;align-items:center}
+.sqe-row input,.sqe-row select{padding:10px 8px;font-size:15px}
+.sqe-row button{border:0;background:rgba(255,107,107,.12);color:#FF8A8A;border-radius:10px;height:40px;cursor:pointer;display:grid;place-items:center}
+.sqe-row button .ic{width:16px;height:16px}
 hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .crest{width:44px;height:52px;flex:none;display:block;filter:drop-shadow(0 3px 8px rgba(245,197,24,.18))}
 h1{font:800 26px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;line-height:1}
@@ -142,6 +175,16 @@ textarea{min-height:120px}
   </div>
 </header>
 
+<div class="modal hidden" id="sqm" role="dialog" aria-modal="true" aria-labelledby="sqm-h">
+  <div class="mbox">
+    <h3 id="sqm-h">Edit squad</h3>
+    <div class="sqe" id="sqe"></div>
+    <button type="button" class="ghost" id="sqe-add" style="background:var(--dark);color:var(--light)">+ Add player</button>
+    <div class="msg" id="sqm-msg" role="status"></div>
+    <div class="row2"><button class="btn" type="button" id="sqm-save">Save squad</button><button class="ghost" type="button" id="sqm-x" style="background:var(--dark);color:var(--light)">Cancel</button></div>
+  </div>
+</div>
+
 <div class="modal hidden" id="capm" role="dialog" aria-modal="true" aria-labelledby="capm-h">
   <div class="mbox">
     <div class="mtop"><img id="capm-img" alt=""><h3 id="capm-h">Description</h3></div>
@@ -216,11 +259,38 @@ textarea{min-height:120px}
     <div class="sec"><h2>Gallery</h2><span class="count" id="pcount"></span></div>
     <div class="pgrid" id="pgrid"><div class="empty">Loading…</div></div>
   </div>
+
+  <!-- Line-up -->
+  <div class="tab hidden" id="tab-lin">
+    <div class="card">
+      <form onsubmit="return false" style="gap:12px">
+        <label for="lu-round">Match</label>
+        <select id="lu-round"><option>Loading…</option></select>
+        <label>Formation</label>
+        <div class="fchips" id="lu-form"><button type="button" data-f="diamond">Diamond 1-2-1</button><button type="button" data-f="box">Box 2-2</button><button type="button" data-f="three">3-1</button></div>
+      </form>
+    </div>
+    <p class="hint">Drag players onto the court or the bench, or tap a player, then tap a spot. Drop a player back on the squad to take them out.</p>
+    <div class="court" id="lu-court"></div>
+    <div class="lu-stat" id="lu-stat"></div>
+    <div class="sec"><h2>Subs</h2><span class="count" id="lu-subn"></span></div>
+    <div class="zone" id="lu-subs" data-zone="subs"></div>
+    <div class="sec"><h2>Squad</h2><button type="button" class="lnk" id="sq-edit">Edit squad</button></div>
+    <div class="zone" id="lu-pool" data-zone="pool"></div>
+    <div class="card" style="margin-top:14px">
+      <form onsubmit="return false">
+        <label class="chk-inline"><input type="checkbox" id="lu-notify"><span>Notify the team</span></label>
+        <div class="msg" id="lu-msg" role="status"></div>
+        <div class="row2"><button class="btn" type="button" id="lu-save">Save line-up</button><button class="ghost" type="button" id="lu-clear">Clear</button></div>
+      </form>
+    </div>
+  </div>
 </section>
 
 <nav id="tabs" class="hidden" aria-label="Admin sections">
   <button type="button" data-t="ann" class="on"><svg viewBox="0 0 24 24"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>Announce</button>
   <button type="button" data-t="rem"><svg viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 15 18 8.5z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>Reminder</button>
+  <button type="button" data-t="lin"><svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg>Line-up</button>
   <button type="button" data-t="pho"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10.5" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg>Photos</button>
 </nav>
 
@@ -242,10 +312,11 @@ textarea{min-height:120px}
   }
   var code = ls('atsoc-admin') || '', phones = 0;
 
-  var SUBS = {ann: 'Team announcements', rem: 'Reminder pop-up', pho: 'Photos'};
+  var SUBS = {ann: 'Team announcements', rem: 'Reminder pop-up', lin: 'Match line-up', pho: 'Photos'};
   function showTab(t){
     if(!SUBS[t]) t = 'ann';
-    ['ann', 'rem', 'pho'].forEach(function(x){ $('tab-' + x).classList.toggle('hidden', x !== t); });
+    ['ann', 'rem', 'lin', 'pho'].forEach(function(x){ $('tab-' + x).classList.toggle('hidden', x !== t); });
+    if(t === 'lin' && code) luLoad();
     document.querySelectorAll('#tabs button').forEach(function(b){ var on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     $('sub').textContent = SUBS[t];
     ls('atsoc-admin-tab', t);
@@ -367,6 +438,217 @@ textarea{min-height:120px}
       .catch(function(){ alert('No connection. Try again.'); b.disabled = false; });
   });
   $('logout').addEventListener('click', function(){ ls('atsoc-admin', null); code = ''; $('code').value = ''; showLogin(); });
+
+  // ---- Futsal court + line-up (shared look with the admin page) ----
+  var FORMS = {
+    diamond: {label: 'Diamond 1-2-1', slots: [['gk', 'Goalkeeper', 50, 86], ['d', 'Defender', 50, 64], ['lw', 'Left wing', 18, 43], ['rw', 'Right wing', 82, 43], ['p', 'Pivot', 50, 19]]},
+    box: {label: 'Box 2-2', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 27, 62], ['dr', 'Defender', 73, 62], ['al', 'Winger', 27, 27], ['ar', 'Winger', 73, 27]]},
+    three: {label: '3-1', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 17, 58], ['dc', 'Defender', 50, 64], ['dr', 'Defender', 83, 58], ['p', 'Pivot', 50, 21]]}
+  };
+  var POSN = {GK: 'Goalkeeper', DEF: 'Defender', WING: 'Winger', PIV: 'Pivot'};
+  var COURT_SVG = '<svg class="court-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">'
+    + '<rect x="6" y="6" width="288" height="388" rx="4"/><line x1="6" y1="200" x2="294" y2="200"/><circle cx="150" cy="200" r="34"/><circle cx="150" cy="200" r="2.5" class="f"/>'
+    + '<path d="M84 394 Q84 318 150 318 Q216 318 216 394"/><path d="M84 6 Q84 82 150 82 Q216 82 216 6"/>'
+    + '<circle cx="150" cy="334" r="2.5" class="f"/><circle cx="150" cy="66" r="2.5" class="f"/>'
+    + '<rect x="128" y="394" width="44" height="5" class="g"/><rect x="128" y="1" width="44" height="5" class="g"/></svg>';
+  function tokHtml(p, extra){
+    return '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + (extra || '') + '"><span class="tn">' + (p.num != null ? p.num : '') + '</span></span><span class="tl">' + esc(p.name) + '</span>';
+  }
+
+  var SQP = [], LUS = {}, LU = null, luSel = null, luDirty = false, luGames = [];
+  var US_ = 'ATSOC FC', POSO = {GK: 0, DEF: 1, WING: 2, PIV: 3};
+  function luP(id){ for(var i = 0; i < SQP.length; i++) if(SQP[i].id === id) return SQP[i]; return null; }
+  function luLabel(g){
+    var opp = g.home === US_ ? g.away : g.home;
+    var d = g.date ? new Date(g.date + 'T12:00:00').toLocaleDateString('en-AU', {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+    return 'Round ' + g.round + ' · vs ' + opp + (d ? ' · ' + d : '') + (g.time ? ' ' + g.time.replace(/^0/, '') : '');
+  }
+  function luLoad(){
+    Promise.all([
+      fetch('data.json?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return {games: []}; }),
+      api('/squad')
+    ]).then(function(a){
+      SQP = a[1].players || []; LUS = a[1].lineups || {};
+      var today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Australia/Melbourne'}).format(new Date());
+      var mine = (a[0].games || []).filter(function(g){ return (g.home === US_ || g.away === US_) && g.home !== 'BYE' && g.away !== 'BYE'; });
+      var up = mine.filter(function(g){ return g.homeScore == null && (!g.date || g.date >= today); });
+      var past = mine.filter(function(g){ return g.homeScore != null; }).slice(-3).reverse();
+      luGames = up.concat(past);
+      var cur = $('lu-round').value;
+      $('lu-round').innerHTML = (up.length ? '<optgroup label="Coming up">' + up.map(function(g){ return '<option value="' + g.round + '">' + esc(luLabel(g)) + '</option>'; }).join('') + '</optgroup>' : '')
+        + (past.length ? '<optgroup label="Played">' + past.map(function(g){ return '<option value="' + g.round + '">' + esc(luLabel(g)) + '</option>'; }).join('') + '</optgroup>' : '');
+      var pick = LU && luGames.some(function(g){ return String(g.round) === String(LU.round); }) ? LU.round : (up[0] || past[0] || {}).round;
+      if(pick != null){ $('lu-round').value = pick; if(!LU || String(LU.round) !== String(pick)) luSet(pick); else luDraw(); }
+    }).catch(function(){ $('lu-msg').className = 'msg err'; $('lu-msg').textContent = 'Couldn\'t load the squad. Check your connection.'; });
+  }
+  function luSet(r){
+    var ex = LUS[r];
+    LU = ex ? {round: +r, formation: ex.formation, slots: Object.assign({}, ex.slots), subs: ex.subs.slice()} : {round: +r, formation: 'diamond', slots: {}, subs: []};
+    luSel = null; luDirty = false; $('lu-msg').textContent = ''; luDraw();
+  }
+  function luWhere(pid){
+    for(var k in LU.slots) if(LU.slots[k] === pid) return {slot: k};
+    var i = LU.subs.indexOf(pid); if(i >= 0) return {subs: i};
+    return {pool: true};
+  }
+  function luRemove(loc){ if(loc.slot) delete LU.slots[loc.slot]; else if(loc.subs != null) LU.subs.splice(loc.subs, 1); }
+  function luPlace(pid, to){
+    var from = luWhere(pid);
+    if(to.slot){
+      if(from.slot === to.slot) return;
+      var occ = LU.slots[to.slot];
+      luRemove(from); LU.slots[to.slot] = pid;
+      if(occ){ if(from.slot) LU.slots[from.slot] = occ; else if(from.subs != null) LU.subs.splice(from.subs, 0, occ); }
+    } else if(to.subs){ if(from.subs != null) return; luRemove(from); LU.subs.push(pid); }
+    else { if(from.pool) return; luRemove(from); }
+    luDirty = true; luSel = null; luDraw();
+  }
+  function ppHtml(p){ return '<div class="pp' + (luSel === p.id ? ' sel' : '') + '" data-pid="' + p.id + '">' + tokHtml(p) + '<span class="pos">' + esc(POSN[p.pos] || '') + '</span></div>'; }
+  function luDraw(){
+    if(!LU) return;
+    var f = FORMS[LU.formation] || FORMS.diamond, h = COURT_SVG;
+    f.slots.forEach(function(sl){
+      var p = luP(LU.slots[sl[0]]);
+      h += '<div class="slot" data-slot="' + sl[0] + '" style="left:' + sl[2] + '%;top:' + sl[3] + '%">'
+        + (p ? '<div class="' + (luSel === p.id ? 'sel' : '') + '" data-pid="' + p.id + '">' + tokHtml(p) + '</div>' : '<span class="empty-tok">+</span><span class="pos">' + sl[1] + '</span>') + '</div>';
+    });
+    $('lu-court').innerHTML = h;
+    var subs = LU.subs.map(luP).filter(Boolean);
+    $('lu-subs').innerHTML = subs.length ? subs.map(ppHtml).join('') : '<div class="ph">Drag subs here</div>';
+    var used = {}; for(var k in LU.slots) used[LU.slots[k]] = 1; LU.subs.forEach(function(x){ used[x] = 1; });
+    var pool = SQP.filter(function(p){ return !used[p.id]; }).sort(function(a, b){ return POSO[a.pos] - POSO[b.pos] || a.num - b.num; });
+    $('lu-pool').innerHTML = pool.length ? pool.map(ppHtml).join('') : '<div class="ph">Everyone is picked</div>';
+    var n = f.slots.filter(function(sl){ return LU.slots[sl[0]]; }).length;
+    $('lu-stat').textContent = n + ' of 5 starting · ' + subs.length + ' sub' + (subs.length === 1 ? '' : 's') + (pool.length ? ' · ' + pool.length + ' not picked' : '') + (luDirty ? ' · not saved yet' : (LUS[LU.round] ? ' · saved' : ''));
+    $('lu-subn').textContent = subs.length ? subs.length + ' on the bench' : '';
+    document.querySelectorAll('#lu-form [data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f === LU.formation); });
+  }
+  $('lu-round').addEventListener('change', function(){
+    if(luDirty && !confirm('You have unsaved changes for this match. Switch anyway?')){ this.value = LU.round; return; }
+    luSet(this.value);
+  });
+  $('lu-form').addEventListener('click', function(e){
+    var b = e.target.closest('[data-f]'); if(!b || !LU || b.dataset.f === LU.formation) return;
+    var oldF = FORMS[LU.formation], nf = FORMS[b.dataset.f], out = [];
+    oldF.slots.forEach(function(sl){ if(sl[0] !== 'gk' && LU.slots[sl[0]]) out.push(LU.slots[sl[0]]); });
+    var ns = {}; if(LU.slots.gk) ns.gk = LU.slots.gk;
+    nf.slots.forEach(function(sl){ if(sl[0] !== 'gk' && out.length) ns[sl[0]] = out.shift(); });
+    LU.formation = b.dataset.f; LU.slots = ns; luDirty = true; luDraw();
+  });
+  // Drag (finger or mouse) and tap-to-place
+  function luTarget(x, y){
+    var el = document.elementFromPoint(x, y); if(!el) return null;
+    var s = el.closest('[data-slot]'); if(s) return {slot: s.dataset.slot, el: s};
+    var z = el.closest('[data-zone]'); if(z) return z.dataset.zone === 'subs' ? {subs: true, el: z} : {pool: true, el: z};
+    return null;
+  }
+  var drag = null;
+  $('tab-lin').addEventListener('pointerdown', function(e){
+    var t = e.target.closest('[data-pid]'); if(!t || e.button > 0) return;
+    drag = {pid: t.dataset.pid, el: t, x: e.clientX, y: e.clientY, on: false, over: null};
+  });
+  document.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    if(!drag.on){
+      if(Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) return;
+      drag.on = true; drag.el.classList.add('dragging');
+      drag.g = drag.el.cloneNode(true); drag.g.className = 'dragghost'; document.body.appendChild(drag.g); autoScroll();
+    }
+    e.preventDefault();
+    drag.cx = e.clientX; drag.cy = e.clientY;
+    drag.g.style.left = e.clientX + 'px'; drag.g.style.top = e.clientY + 'px';
+    var tg = luTarget(e.clientX, e.clientY), el = tg && tg.el;
+    if(drag.over !== el){ if(drag.over) drag.over.classList.remove('over'); if(el) el.classList.add('over'); drag.over = el; }
+  }, {passive: false});
+  // While dragging near the top or bottom of the screen, scroll the page so the court and the squad can both be reached.
+  function autoScroll(){
+    if(!drag || !drag.on) return;
+    var y = drag.cy, h = window.innerHeight, v = 0;
+    if(y < 90) v = -Math.ceil((90 - y) / 6); else if(y > h - 120) v = Math.ceil((y - (h - 120)) / 6);
+    if(v){
+      window.scrollBy(0, v);
+      var tg = luTarget(drag.cx, drag.cy), el = tg && tg.el;
+      if(drag.over !== el){ if(drag.over) drag.over.classList.remove('over'); if(el) el.classList.add('over'); drag.over = el; }
+    }
+    requestAnimationFrame(autoScroll);
+  }
+  function endDrag(e){
+    if(!drag) return;
+    var d = drag; drag = null;
+    if(d.over) d.over.classList.remove('over');
+    if(d.on){
+      d.g.remove(); d.el.classList.remove('dragging');
+      var tg = luTarget(e.clientX, e.clientY); if(tg) luPlace(d.pid, tg); else luDraw();
+      return;
+    }
+    // a tap on a player
+    if(luSel && luSel !== d.pid){
+      var w = luWhere(d.pid), sw = luWhere(luSel);
+      if(w.slot){ luPlace(luSel, {slot: w.slot}); return; }
+      if(sw.slot && (w.subs != null || w.pool)){ luPlace(d.pid, {slot: sw.slot}); return; }
+    }
+    luSel = luSel === d.pid ? null : d.pid; luDraw();
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', function(){ if(drag){ if(drag.g) drag.g.remove(); if(drag.over) drag.over.classList.remove('over'); drag.el.classList.remove('dragging'); drag = null; } });
+  $('tab-lin').addEventListener('click', function(e){
+    if(!luSel || e.target.closest('[data-pid]')) return;
+    var s = e.target.closest('[data-slot]'), z = e.target.closest('[data-zone]');
+    if(s) luPlace(luSel, {slot: s.dataset.slot}); else if(z) luPlace(luSel, z.dataset.zone === 'subs' ? {subs: true} : {pool: true});
+  });
+  $('lu-save').addEventListener('click', function(){
+    if(!LU) return;
+    var b = this, m = $('lu-msg'), g = luGames.filter(function(x){ return String(x.round) === String(LU.round); })[0];
+    var n = Object.keys(LU.slots).length;
+    if(!n){ m.className = 'msg err'; m.textContent = 'Put at least one player on the court first.'; return; }
+    if(n < 5 && !confirm('Only ' + n + ' of 5 starting spots are filled. Save anyway?')) return;
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Saving…';
+    api('/lineup', {code: code, round: LU.round, formation: LU.formation, slots: LU.slots, subs: LU.subs, notify: $('lu-notify').checked, label: g ? luLabel(g).split(' · ').slice(0, 2).join(' ') : ''}).then(function(d){
+      if(d.error){ m.className = 'msg err'; m.textContent = d.error; return; }
+      LUS[LU.round] = {round: LU.round, formation: LU.formation, slots: Object.assign({}, LU.slots), subs: LU.subs.slice()};
+      luDirty = false; luDraw(); $('lu-notify').checked = false;
+      m.className = 'msg ok'; m.textContent = 'Saved ✓ It shows in the app under Next match.' + (d.sent ? ' Sent to ' + d.sent.sent + ' phone' + (d.sent.sent === 1 ? '' : 's') + '.' : '');
+    }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; }).then(function(){ b.disabled = false; });
+  });
+  $('lu-clear').addEventListener('click', function(){
+    if(!LU || !confirm('Clear the line-up for Round ' + LU.round + '? It will disappear from the app.')) return;
+    var m = $('lu-msg');
+    api('/lineup', {code: code, round: LU.round, clear: true}).then(function(d){
+      if(d.error){ m.className = 'msg err'; m.textContent = d.error; return; }
+      delete LUS[LU.round]; LU.slots = {}; LU.subs = []; luDirty = false; luDraw();
+      m.className = 'msg ok'; m.textContent = 'Cleared ✓';
+    }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; });
+  });
+  // Squad editor
+  var TRASH_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.2A2 2 0 0 0 8.5 21h7a2 2 0 0 0 2-1.8l1-12.2M9 7V4.5h6V7"/></svg>';
+  function sqeRow(p){
+    return '<div class="sqe-row" data-id="' + p.id + '"><input class="sqe-num" type="number" inputmode="numeric" min="0" max="99" value="' + (p.num != null ? p.num : '') + '" aria-label="Number">'
+      + '<input class="sqe-name" maxlength="24" value="' + esc(p.name || '') + '" placeholder="Name" aria-label="Name">'
+      + '<select class="sqe-pos" aria-label="Position">' + ['GK', 'DEF', 'WING', 'PIV'].map(function(k){ return '<option value="' + k + '"' + (p.pos === k ? ' selected' : '') + '>' + POSN[k] + '</option>'; }).join('') + '</select>'
+      + '<button type="button" data-rm aria-label="Remove ' + esc(p.name || 'player') + '">' + TRASH_SVG + '</button></div>';
+  }
+  $('sq-edit').addEventListener('click', function(){
+    $('sqe').innerHTML = SQP.map(sqeRow).join(''); $('sqm-msg').textContent = ''; $('sqm').classList.remove('hidden');
+  });
+  $('sqe').addEventListener('click', function(e){ var b = e.target.closest('[data-rm]'); if(b) b.closest('.sqe-row').remove(); });
+  $('sqe-add').addEventListener('click', function(){
+    var max = 0; document.querySelectorAll('.sqe-row').forEach(function(r){ max = Math.max(max, +r.dataset.id.slice(1)); }); SQP.forEach(function(p){ max = Math.max(max, +p.id.slice(1)); });
+    $('sqe').insertAdjacentHTML('beforeend', sqeRow({id: 'p' + (max + 1), name: '', num: '', pos: 'WING'}));
+    var rows = document.querySelectorAll('.sqe-row'); rows[rows.length - 1].querySelector('.sqe-name').focus();
+  });
+  $('sqm-x').addEventListener('click', function(){ $('sqm').classList.add('hidden'); });
+  $('sqm-save').addEventListener('click', function(){
+    var players = [].map.call(document.querySelectorAll('.sqe-row'), function(r){
+      return {id: r.dataset.id, name: r.querySelector('.sqe-name').value.trim(), num: r.querySelector('.sqe-num').value, pos: r.querySelector('.sqe-pos').value};
+    }).filter(function(p){ return p.name; });
+    var b = this, m = $('sqm-msg'); b.disabled = true; m.className = 'msg'; m.textContent = 'Saving…';
+    api('/squad', {code: code, players: players}).then(function(d){
+      if(d.error){ m.className = 'msg err'; m.textContent = d.error; return; }
+      SQP = d.players; var ok = {}; SQP.forEach(function(p){ ok[p.id] = 1; });
+      if(LU){ for(var k in LU.slots) if(!ok[LU.slots[k]]) delete LU.slots[k]; LU.subs = LU.subs.filter(function(x){ return ok[x]; }); }
+      $('sqm').classList.add('hidden'); luDraw();
+    }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; }).then(function(){ b.disabled = false; });
+  });
 
   // ---- Reminder pop-up ----
   function drawPrev(){
