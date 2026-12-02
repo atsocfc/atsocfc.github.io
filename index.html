@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.10">
+<meta name="app-version" content="2026-12-02.11">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -110,6 +110,46 @@ nav button.on{color:var(--y)}
 .err{background:#3a2330;color:#ffd6d6;border-radius:14px;padding:14px;font-size:14px;margin-top:12px}
 /* gallery */
 .gal-head{display:flex;justify-content:space-between;align-items:baseline}
+/* Instagram-style gallery: view switch, feed posts and a tight grid */
+.gtabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin:4px -16px 2px}
+.gtabs button{border:0;background:none;color:var(--muted);padding:12px 0 10px;display:grid;place-items:center;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.gtabs button.on{color:var(--light);border-bottom-color:var(--light)}
+.gtabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.igrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0 -16px}
+.igrid button{position:relative;border:0;padding:0;margin:0;aspect-ratio:1;background:var(--panel);cursor:pointer;display:block;overflow:hidden}
+.igrid img{width:100%;height:100%;object-fit:cover;display:block}
+.igrid .ov{position:absolute;left:0;right:0;bottom:0;display:flex;gap:9px;padding:14px 7px 5px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font:700 11px Inter,sans-serif}
+.igrid .ov:empty{display:none}
+.igrid .ov span{display:inline-flex;align-items:center;gap:3px}
+.igrid .ov svg{width:12px;height:12px;fill:#fff;stroke:#fff}
+.post{margin:0 -16px 26px}
+.post-h{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.av{width:36px;height:36px;border-radius:50%;padding:2px;background:conic-gradient(#F5C518,#FF5A6E,#8B5CF6,#F5C518);flex:none}
+.av span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--dark);border:2px solid var(--dark)}
+.av svg{width:17px;height:20px}
+.post-h b{display:block;font-size:14px;line-height:1.2}
+.post-h small{display:block;font-size:12px;color:var(--muted)}
+.pwrap{position:relative;background:var(--panel);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.pwrap img{width:100%;height:100%;object-fit:cover;display:block}
+.burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;opacity:0;pointer-events:none;filter:drop-shadow(0 4px 16px rgba(0,0,0,.35))}
+.burst svg{width:100%;height:100%;fill:#fff}
+.burst.go{animation:burst .9s ease forwards}
+@keyframes burst{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(.95)}45%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.pact{display:flex;align-items:center;gap:4px;padding:6px 8px 0}
+.pact button{border:0;background:none;color:var(--light);width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+.pact button:active{transform:scale(.9)}
+.pact svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pact .on{color:#FF3B5C}
+.pact .on svg{fill:#FF3B5C;animation:ic-pop .35s ease}
+.pact .sp{flex:1}
+.ptxt{padding:0 16px;font-size:14px;line-height:1.45}
+.plikes{border:0;background:none;color:var(--light);font:400 14px Inter,sans-serif;padding:2px 0;cursor:pointer;text-align:left}
+.plikes.none{color:var(--muted);cursor:default}
+.plikes b,.pc b{font-weight:700}
+.plk-list{font-size:13px;color:var(--muted);padding:2px 0 4px}
+.pc{margin-top:2px;word-wrap:break-word}
+.pall{border:0;background:none;color:var(--muted);font:400 14px Inter,sans-serif;padding:4px 0;cursor:pointer;display:block;text-align:left}
+.ptime{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
 .gal-head span{font-size:12px;color:var(--muted);margin-right:4px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px}
 @media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
@@ -555,14 +595,102 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     drawAnn(); drawNotify();
   }
 
+  // ---- Gallery, Instagram style: a feed of posts, or a tight 3-column grid ----
+  var GMODE = 'feed'; try { GMODE = localStorage.getItem('atsoc-gmode') || 'feed'; } catch(e){}
+  var FEED = {}, feedObs = null, tapT = null, lkOpen = {};
+  var CREST_SM = '<svg viewBox="0 0 120 140" aria-hidden="true"><path d="M8 8H112V70Q112 114 60 134Q8 114 8 70Z" fill="#0F1B2D" stroke="#F5C518" stroke-width="7" stroke-linejoin="round"/><path d="M8 8H112V34H8Z" fill="#F5C518"/><path d="M28 78Q28 46 60 46Q92 46 92 78Z" fill="#F5C518"/><path d="M51 81H69V101Q60 106 51 101Z" fill="#F5C518"/><path d="M37 113Q60 105 83 113" stroke="#F5C518" stroke-width="6" fill="none" stroke-linecap="round"/></svg>';
   function renderPhotos(){
     var v = $('v-photos');
     if(!PH.length){ v.innerHTML = '<h2>Gallery</h2><div class="card empty">No photos yet.</div>'; return; }
-    v.innerHTML = '<div class="gal-head"><h2>Gallery</h2><span>'+PH.length+' photo'+(PH.length===1?'':'s')+'</span></div><div class="grid" id="grid">'
-      + PH.map(function(p, i){ return '<div class="gitem"><button type="button" class="gthumb" data-i="'+i+'" aria-label="Open photo '+(i+1)+'"><img src="'+esc(p.thumb)+'" alt="" loading="lazy" decoding="async"></button><div class="gmeta" data-socg="'+esc(photoId(p))+'"><span>❤ 0</span><span>💬 0</span></div></div>'; }).join('') + '</div>';
-    $('grid').addEventListener('click', function(e){ var b = e.target.closest('.gthumb'); if(b) openPhoto(+b.dataset.i); });
+    var head = '<div class="gal-head"><h2>Gallery</h2><span>'+PH.length+' photo'+(PH.length===1?'':'s')+'</span></div>'
+      + '<div class="gtabs" role="tablist"><button type="button" role="tab" data-gm="feed" aria-label="Feed view" aria-selected="'+(GMODE==='feed')+'"'+(GMODE==='feed'?' class="on"':'')+'><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M4 19h16M4 22h10"/></svg></button>'
+      + '<button type="button" role="tab" data-gm="grid" aria-label="Grid view" aria-selected="'+(GMODE==='grid')+'"'+(GMODE==='grid'?' class="on"':'')+'><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button></div>';
+    var body;
+    if(GMODE === 'grid'){
+      body = '<div class="igrid">' + PH.map(function(p, i){
+        return '<button type="button" data-gi="'+i+'" aria-label="Open photo '+(i+1)+'"><img src="'+esc(p.thumb)+'" alt="" loading="lazy" decoding="async"><span class="ov" data-socov="'+esc(photoId(p))+'"></span></button>';
+      }).join('') + '</div>';
+    } else {
+      body = PH.map(function(p, i){
+        var w = photoWhen(p), by = w && w.by ? w.by : 'ATSOC FC';
+        return '<article class="post" data-post="'+i+'" data-item="'+esc(photoId(p))+'">'
+          + '<div class="post-h"><span class="av"><span>'+CREST_SM+'</span></span><div><b>'+esc(by)+'</b><small>'+esc(D && D.venue ? D.venue : 'Bundoora')+'</small></div></div>'
+          + '<div class="pwrap" data-tap="'+i+'" style="aspect-ratio:'+(p.w && p.h ? p.w + '/' + p.h : '4/3')+'"><img src="'+esc(p.src)+'" alt="Team photo '+(i+1)+'" loading="lazy" decoding="async"><span class="burst" aria-hidden="true"><svg viewBox="0 0 24 24">'+IP.heart+'</svg></span></div>'
+          + '<div class="pact"><button type="button" class="pa-like" data-like="'+i+'" aria-label="Like" aria-pressed="false"><svg viewBox="0 0 24 24">'+IP.heart+'</svg></button>'
+          + '<button type="button" data-cmt="'+i+'" aria-label="Comments"><svg viewBox="0 0 24 24">'+IP.chat+'</svg></button><span class="sp"></span>'
+          + '<button type="button" data-dl="'+i+'" aria-label="Save photo"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>'
+          + '<div class="ptxt"><div class="plk"></div><div class="pcs"></div><div class="ptime">'+esc(w ? (w.label === 'Uploaded' ? ago(p.date) : w.text.split(' · ')[0]) : '')+'</div></div>'
+          + '</article>';
+      }).join('');
+    }
+    v.innerHTML = head + body;
     drawMinis();
+    if(GMODE === 'feed') watchFeed();
   }
+  // Fetch who liked and the latest comments for posts as they scroll into view.
+  function watchFeed(){
+    if(feedObs) feedObs.disconnect();
+    var posts = document.querySelectorAll('#v-photos .post');
+    if(!('IntersectionObserver' in window)){ posts.forEach(function(el){ loadPost(el.dataset.item); }); return; }
+    feedObs = new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ loadPost(en.target.dataset.item); feedObs.unobserve(en.target); } }); }, {rootMargin: '400px 0px'});
+    posts.forEach(function(el){ feedObs.observe(el); });
+  }
+  function loadPost(item, force){
+    if(FEED[item] && !force) return;
+    FEED[item] = FEED[item] || {loading: true};
+    api('/comments?item=' + encodeURIComponent(item) + '&device=' + DEVICE).then(function(d){
+      if(!d || d.error) return;
+      FEED[item] = {likers: d.likers || [], comments: d.comments || []};
+      socialChanged(item, {likes: d.likes, liked: d.liked, comments: (d.comments || []).length});
+    }).catch(function(){});
+  }
+  function drawPosts(){
+    document.querySelectorAll('#v-photos .post').forEach(function(el){
+      var item = el.dataset.item, i = el.dataset.post, x = SOC[item] || {likes:0, liked:false, comments:0}, f = FEED[item] || {};
+      var lb = el.querySelector('.pa-like');
+      lb.classList.toggle('on', !!x.liked); lb.setAttribute('aria-pressed', x.liked ? 'true' : 'false'); lb.setAttribute('aria-label', x.liked ? 'Unlike' : 'Like');
+      var likers = f.likers || [], lk;
+      if(!x.likes) lk = '<button type="button" class="plikes none" tabindex="-1">Be the first to like this</button>';
+      else if(likers.length) lk = '<button type="button" class="plikes" data-lk="'+esc(item)+'">Liked by <b>'+esc(likers[likers.length - 1])+'</b>'+(likers.length > 1 ? ' and <b>'+(likers.length - 1)+' other'+(likers.length > 2 ? 's' : '')+'</b>' : '')+'</button>'
+          + (lkOpen[item] ? '<div class="plk-list">'+likers.map(esc).join(', ')+'</div>' : '');
+      else lk = '<button type="button" class="plikes"><b>'+x.likes+' like'+(x.likes === 1 ? '' : 's')+'</b></button>';
+      el.querySelector('.plk').innerHTML = lk;
+      var cs = f.comments || [], n = Math.max(x.comments || 0, cs.length), h = '';
+      if(n > 2) h += '<button type="button" class="pall" data-cmt="'+i+'">View all '+n+' comments</button>';
+      h += cs.slice(-2).map(function(c){ return '<div class="pc"><b>'+esc(c.name)+'</b> '+esc(c.body)+'</div>'; }).join('');
+      if(!n) h = '<button type="button" class="pall" data-cmt="'+i+'">Add a comment…</button>';
+      el.querySelector('.pcs').innerHTML = h;
+    });
+  }
+  function likePost(i, burstOnly){
+    var p = PH[i], item = photoId(p), x = SOC[item] || {}, el = document.querySelector('#v-photos [data-post="'+i+'"]');
+    if(burstOnly && el){ var bu = el.querySelector('.burst'); bu.classList.remove('go'); void bu.offsetWidth; bu.classList.add('go'); }
+    if(burstOnly && x.liked) return;
+    if(!myName()){ openPhoto(i); toast('Add your name to like photos'); return; }
+    api('/like', {item: item, device: DEVICE, name: myName()}).then(function(d){
+      if(d.error){ toast(d.error); return; }
+      if(FEED[item]) FEED[item].likers = d.likers || FEED[item].likers;
+      socialChanged(item, {likes: d.likes, liked: d.liked});
+    }).catch(function(){ toast('No connection. Try again.'); });
+  }
+  $('v-photos').addEventListener('click', function(e){
+    var t;
+    if((t = e.target.closest('[data-gm]'))){ GMODE = t.dataset.gm; try { localStorage.setItem('atsoc-gmode', GMODE); } catch(er){} renderPhotos(); return; }
+    if((t = e.target.closest('[data-gi]'))){ // grid → open that post in the feed
+      var gi = t.dataset.gi; GMODE = 'feed'; try { localStorage.setItem('atsoc-gmode', 'feed'); } catch(er){}
+      renderPhotos(); var post = document.querySelector('#v-photos [data-post="'+gi+'"]'); if(post) post.scrollIntoView({block: 'start'}); return;
+    }
+    if((t = e.target.closest('[data-like]'))){ likePost(+t.dataset.like); return; }
+    if((t = e.target.closest('[data-cmt]'))){ openPhoto(+t.dataset.cmt); return; }
+    if((t = e.target.closest('[data-dl]'))){ savePhoto(PH[+t.dataset.dl], t); return; }
+    if((t = e.target.closest('[data-lk]'))){ lkOpen[t.dataset.lk] = !lkOpen[t.dataset.lk]; drawPosts(); return; }
+    if((t = e.target.closest('[data-tap]'))){ // double-tap to like, single tap for full screen
+      var ti = +t.dataset.tap;
+      if(tapT && tapT.i === ti){ clearTimeout(tapT.t); tapT = null; likePost(ti, true); return; }
+      if(tapT) clearTimeout(tapT.t);
+      tapT = {i: ti, t: setTimeout(function(){ tapT = null; openLb(ti); }, 280)};
+    }
+  });
   var lbI = 0, lastFocus = null;
   function lbShow(i){
     lbI = (i + PH.length) % PH.length;
@@ -873,6 +1001,8 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
   }
   function socialChanged(item, patch){
     var x = SOC[item] || (SOC[item] = {likes:0, liked:false, comments:0});
+    // A comment or like made in the photo panel: refresh that post's names and comments in the feed.
+    if(FEED[item] && !FEED[item].loading && ((patch.comments !== undefined && patch.comments !== (FEED[item].comments || []).length) || (patch.likes !== undefined && patch.likes !== (FEED[item].likers || []).length))) loadPost(item, true);
     for(var k in patch) x[k] = patch[k];
     drawMinis(); drawLbSocial();
   }
@@ -912,6 +1042,13 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
       if(x && x.comments) parts.push(ic('chat') + x.comments);
       el.innerHTML = parts.map(function(t){ return '<span>' + t + '</span>'; }).join('');
     });
+    document.querySelectorAll('[data-socov]').forEach(function(el){
+      var x = SOC[el.dataset.socov] || {likes:0, comments:0}, h = '';
+      if(x.likes) h += '<span>' + ic('heart') + x.likes + '</span>';
+      if(x.comments) h += '<span>' + ic('chat') + x.comments + '</span>';
+      el.innerHTML = h;
+    });
+    drawPosts();
     document.querySelectorAll('[data-socg]').forEach(function(el){
       var x = SOC[el.dataset.socg] || {likes:0, liked:false, comments:0};
       el.innerHTML = '<span'+(x.liked?' class="liked"':'')+' aria-label="'+x.likes+' likes">' + ic('heart') + x.likes + '</span><span aria-label="'+x.comments+' comments">' + ic('chat') + x.comments + '</span>';
