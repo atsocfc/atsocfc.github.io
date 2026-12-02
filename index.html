@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.1">
+<meta name="app-version" content="2026-12-02.2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -277,6 +277,20 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
 .adm-btn{display:block;width:100%;border:1px dashed var(--line);background:none;color:var(--light);font:600 14px Inter,sans-serif;border-radius:12px;padding:12px;margin:0 0 14px;cursor:pointer}
 .adm-note{font-size:12px;color:var(--muted);margin:10px 4px 0;line-height:1.5}
 .alist .al{background:var(--panel);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.rsvp{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.rsvp-q{font:700 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.rsvp-name{width:100%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:10px 12px;font:16px Inter,sans-serif;margin-bottom:8px}
+.rsvp-name:focus{outline:2px solid var(--y);border-color:transparent}
+.rsvp-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rsvp-btns button{border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:10px 4px;min-height:44px;font:600 14px Inter,sans-serif;cursor:pointer}
+.rsvp-btns button.on{background:var(--y);border-color:var(--y);color:var(--dark)}
+.rsvp-btns button:disabled{opacity:.6}
+.rsvp-err{font-size:13px;color:#FF9A9A;margin-top:6px}
+.rsvp-who{border:0;background:none;color:var(--light);font:600 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0 0;min-height:36px}
+.rsvp-list{font-size:13px;line-height:1.6;margin-top:6px;color:var(--muted)}
+.rsvp-list b{color:var(--light);font-weight:600}
+.ntf-name{width:100%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:10px 12px;font:16px Inter,sans-serif;margin-top:10px}
+.ntf-name:focus{outline:2px solid var(--y);border-color:transparent}
 .alist .al b{display:block;font-size:14px;margin-bottom:3px}
 .alist .al div{font-size:14px;line-height:1.45;white-space:pre-wrap}
 .alist .al span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
@@ -913,17 +927,51 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
   }
   function ls(k, v){ try { if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
   var ANN = [];
-  function loadAnn(){ api('/announcements').then(function(d){ ANN = (d && d.items) || []; drawAnn(); }).catch(function(){}); }
+  function loadAnn(){ api('/announcements?device=' + encodeURIComponent(DEVICE)).then(function(d){ ANN = (d && d.items) || []; drawAnn(); }).catch(function(){}); }
+  function hiddenAnn(){ try { return JSON.parse(ls('atsoc-ann-hidden') || '[]'); } catch(e){ return []; } }
+  var whoOpen = {};
+  function repliesLine(r){
+    var p = [];
+    if(r.yes.length) p.push(r.yes.length + ' in');
+    if(r.maybe.length) p.push(r.maybe.length + ' maybe');
+    if(r.no.length) p.push(r.no.length + " can't");
+    return p.join(' · ');
+  }
+  function repliesList(r){
+    var row = function(t, l){ return l.length ? '<div><b>' + t + ':</b> ' + l.map(esc).join(', ') + '</div>' : ''; };
+    return row("✅ Coming", r.yes) + row('🤔 Maybe', r.maybe) + row("❌ Can't make it", r.no);
+  }
   function drawAnn(){
     var el = $('ann-slot'); if(!el) return;
-    var hid = +(ls('atsoc-ann-hide') || 0), week = Date.now() - 7 * 864e5;
-    var a = ANN.filter(function(x){ return x.kind === 'team' && x.id > hid && new Date(x.created_at).getTime() > week; })[0];
-    var h = a ? '<div class="ann" role="status"><div class="ann-h"><span>📣 Announcement</span><button type="button" class="ann-x" data-hide="'+a.id+'" aria-label="Hide this announcement">×</button></div><div class="ann-b">'+esc(a.body)+'</div><div class="ann-m">'+esc(a.author || '')+' · '+esc(ago(a.created_at))+'</div></div>' : '';
+    var hid = +(ls('atsoc-ann-hide') || 0), hl = hiddenAnn(), week = Date.now() - 7 * 864e5;
+    var list = ANN.filter(function(x){ return x.kind === 'team' && x.id > hid && hl.indexOf(x.id) < 0 && new Date(x.created_at).getTime() > week; }).slice(0, 3);
+    var h = list.map(function(a){
+      var out = '<div class="ann" role="status"><div class="ann-h"><span>📣 Announcement</span><button type="button" class="ann-x" data-hide="'+a.id+'" aria-label="Hide this announcement">×</button></div><div class="ann-b">'+esc(a.body)+'</div><div class="ann-m">'+esc(a.author || '')+' · '+esc(ago(a.created_at))+'</div>';
+      if(a.rsvp){
+        var r = a.replies || {yes:[], maybe:[], no:[], mine:null}, line = repliesLine(r);
+        out += '<div class="rsvp" data-ann="'+a.id+'"><div class="rsvp-q">' + (r.mine ? 'Your answer' : 'Are you coming?') + '</div>'
+          + (myName() ? '' : '<input class="rsvp-name" maxlength="30" placeholder="Your name" aria-label="Your name">')
+          + '<div class="rsvp-btns">'
+          + [['yes', "✅ I'm in"], ['maybe', '🤔 Maybe'], ['no', "❌ Can't"]].map(function(b){
+              return '<button type="button" data-rsvp="'+b[0]+'"'+(r.mine === b[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"')+'>'+b[1]+'</button>';
+            }).join('') + '</div><div class="rsvp-err" role="status"></div>'
+          + (line ? '<button type="button" class="rsvp-who" data-who="'+a.id+'" aria-expanded="'+(whoOpen[a.id] ? 'true' : 'false')+'">'+line+'</button><div class="rsvp-list"'+(whoOpen[a.id] ? '' : ' hidden')+'>'+repliesList(r)+'</div>' : '')
+          + '</div>';
+      }
+      return out + '</div>';
+    }).join('');
+    // Let the admin see this phone has seen the announcement (once per announcement).
+    if($('v-home') && $('v-home').offsetParent !== null) list.forEach(function(a){
+      if(ls('atsoc-seen-' + a.id)) return;
+      api('/ann/event', {id: a.id, device: DEVICE, kind: 'seen', name: myName()}).then(function(d){ if(d && d.ok) ls('atsoc-seen-' + a.id, '1'); }).catch(function(){});
+    });
     if(ls('atsoc-admin')) h += '<button type="button" class="adm-btn" id="adm-open">📣 Post an announcement</button>';
     el.innerHTML = h;
   }
   $('v-home').addEventListener('click', function(e){
-    var x = e.target.closest('[data-hide]'); if(x){ ls('atsoc-ann-hide', x.dataset.hide); drawAnn(); return; }
+    var x = e.target.closest('[data-hide]'); if(x){ var hl = hiddenAnn(); hl.push(+x.dataset.hide); ls('atsoc-ann-hidden', JSON.stringify(hl.slice(-50))); drawAnn(); return; }
+    var w = e.target.closest('[data-who]'); if(w){ whoOpen[w.dataset.who] = !whoOpen[w.dataset.who]; drawAnn(); return; }
+    var rb = e.target.closest('[data-rsvp]'); if(rb){ answer(rb); return; }
     if(e.target.closest('#adm-open')) openAdmin();
     var on = e.target.closest('#ntf-on'); if(on) enablePush(on);
     if(e.target.closest('#ntf-later')){ ls('atsoc-ntf-later', String(Date.now() + 14 * 864e5)); drawNotify(); }
@@ -933,9 +981,23 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     if(e.target.closest('#nf-offbtn')) disablePush();
     if(e.target.closest('#nf-onbtn')){ ls('atsoc-ntf-later', null); show('home'); drawNotify(); var c = $('notify-slot'); if(c) c.scrollIntoView({block:'center'}); }
   });
+  function answer(btn){
+    var box = btn.closest('.rsvp'), id = +box.dataset.ann, err = box.querySelector('.rsvp-err'), inp = box.querySelector('.rsvp-name');
+    var name = inp ? inp.value.trim() : myName();
+    if(!name){ err.textContent = 'Type your name first, so the team knows who\'s coming.'; inp.focus(); return; }
+    saveName(name);
+    box.querySelectorAll('[data-rsvp]').forEach(function(b){ b.disabled = true; });
+    api('/rsvp', {id: id, device: DEVICE, name: name, answer: btn.dataset.rsvp}).then(function(d){
+      if(d.error){ err.textContent = d.error; box.querySelectorAll('[data-rsvp]').forEach(function(b){ b.disabled = false; }); return; }
+      ANN.forEach(function(a){ if(a.id === id) a.replies = d.replies; });
+      drawAnn(); drawNotify();
+      toast(btn.dataset.rsvp === 'yes' ? "See you there ✅" : btn.dataset.rsvp === 'no' ? 'Thanks for letting us know' : 'Noted 🤔');
+    }).catch(function(){ err.textContent = 'No connection. Try again.'; box.querySelectorAll('[data-rsvp]').forEach(function(b){ b.disabled = false; }); });
+  }
   function openAllAnn(){
     var items = ANN.length ? ANN.map(function(a){
-      return '<div class="al"><b>'+esc(a.kind === 'team' ? '📣 ' + (a.author || 'Team') : a.title)+'</b><div>'+esc(a.body)+'</div><span>'+esc(ago(a.created_at))+'</span></div>';
+      var rl = a.rsvp && a.replies ? repliesList(a.replies) : '';
+      return '<div class="al"><b>'+esc(a.kind === 'team' ? '📣 ' + (a.author || 'Team') : a.title)+'</b><div>'+esc(a.body)+'</div>'+(rl ? '<div class="rsvp-list">'+rl+'</div>' : '')+'<span>'+esc(ago(a.created_at))+'</span></div>';
     }).join('') : '<div class="card empty">No announcements in the last 30 days.</div>';
     openSheet('Announcements', '<div class="alist">' + items + '</div>');
   }
@@ -979,8 +1041,9 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     }).then(function(sub){
       pushOn = !!sub && Notification.permission === 'granted';
       // Refresh the saved subscription about once a week (keeps the name up to date).
-      if(pushOn && Date.now() - +(ls('atsoc-push-sync') || 0) > 7 * 864e5){
-        api('/push/subscribe', {sub: sub.toJSON(), device: DEVICE, name: myName()}).then(function(d){ if(!d.error) ls('atsoc-push-sync', String(Date.now())); }).catch(function(){});
+      if(pushOn && (Date.now() - +(ls('atsoc-push-sync') || 0) > 7 * 864e5 || (ls('atsoc-push-name') || '') !== myName())){
+        var nm = myName();
+        api('/push/subscribe', {sub: sub.toJSON(), device: DEVICE, name: nm}).then(function(d){ if(!d.error){ ls('atsoc-push-sync', String(Date.now())); ls('atsoc-push-name', nm); } }).catch(function(){});
       }
     }).catch(function(){}).then(function(){ pushReady = true; drawNotify(); });
     navigator.serviceWorker.addEventListener('message', function(e){
@@ -1000,6 +1063,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     var later = +(ls('atsoc-ntf-later') || 0) > Date.now(), h = '';
     if(canPush && !pushOn && Notification.permission !== 'denied' && !later){
       h = '<div class="ntf"><b>🔔 Get notified</b><p>Team announcements, full-time results and kick-off time changes, straight to your phone.</p>'
+        + (myName() ? '' : '<input class="ntf-name" id="ntf-name" maxlength="30" placeholder="Your name (so the team knows it\'s you)" aria-label="Your name">')
         + '<div class="ntf-btns"><button type="button" class="ntf-on" id="ntf-on">Turn on</button><button type="button" class="ntf-later" id="ntf-later">Not now</button></div></div>';
     } else if(!canPush && isIOS && !standalone && !later){
       h = '<div class="ntf"><b>🔔 Want notifications?</b><p>On iPhone, add the app to your Home Screen first: tap the Share button, then <b style="display:inline;font-size:13px">Add to Home Screen</b>. Open ATSOC FC from your Home Screen and tap Turn on.</p>'
@@ -1008,6 +1072,11 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     el.innerHTML = h;
   }
   function enablePush(btn){
+    var ni = $('ntf-name');
+    if(ni){
+      if(!ni.value.trim()){ ni.focus(); ni.placeholder = 'Type your name first'; return; }
+      saveName(ni.value.trim());
+    }
     btn.disabled = true;
     var asked = Notification.requestPermission();
     Promise.resolve(asked).then(function(p){
@@ -1018,7 +1087,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
         return api('/push/subscribe', {sub: sub.toJSON(), device: DEVICE, name: myName(), welcome: true});
       }).then(function(d){
         if(d.error) throw new Error(d.error);
-        pushOn = true; ls('atsoc-push-sync', String(Date.now())); drawNotify(); toast('Notifications on 🔔');
+        pushOn = true; ls('atsoc-push-sync', String(Date.now())); ls('atsoc-push-name', myName()); drawNotify(); drawAnn(); toast('Notifications on 🔔');
       });
     }).catch(function(){ toast('Couldn\'t turn on notifications. Try again.'); }).then(function(){ btn.disabled = false; });
   }

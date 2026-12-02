@@ -112,7 +112,7 @@ export async function checkLeague(env, sendAll) {
   const results = [];
   for (const a of alerts) {
     const row = await env.DB.prepare("INSERT INTO announcements (kind, title, body, author) VALUES ('league', ?, ?, 'League') RETURNING id").bind(a.title, a.body).first();
-    const r = await sendAll(env, a);
+    const r = await sendAll(env, { ...a, id: row.id });
     await env.DB.prepare('UPDATE announcements SET sent = ? WHERE id = ?').bind(r.sent, row.id).run();
     results.push({ ...a, ...r });
   }

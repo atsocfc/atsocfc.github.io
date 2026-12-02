@@ -94,13 +94,15 @@ export async function sendOne(env, sub, message) {
 
 // Send to every subscribed phone. Removes phones that have turned notifications off.
 export async function sendAll(env, message) {
-  const subs = (await env.DB.prepare('SELECT endpoint, p256dh, auth, fails FROM push_subs').all()).results || [];
+  const subs = (await env.DB.prepare('SELECT endpoint, p256dh, auth, fails, device, name FROM push_subs').all()).results || [];
   let sent = 0, failed = 0;
   await Promise.all(subs.map(async s => {
     let status = 0;
-    try { status = await sendOne(env, s, message); } catch (e) { status = 0; }
+    // Each phone's copy carries its own phone id (dv), so the phone can report "received" / "opened" / answers.
+    try { status = await sendOne(env, s, { ...message, dv: s.device || '' }); } catch (e) { status = 0; }
     if (status >= 200 && status < 300) {
       sent++;
+      if (message.id && s.device) await env.DB.prepare("INSERT OR IGNORE INTO ann_events (ann_id, device, kind, name) VALUES (?, ?, 'sent', ?)").bind(message.id, s.device, s.name).run();
       if (s.fails) await env.DB.prepare('UPDATE push_subs SET fails = 0 WHERE endpoint = ?').bind(s.endpoint).run();
     } else {
       failed++;

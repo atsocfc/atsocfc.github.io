@@ -62,6 +62,60 @@ async function runCheck(env) {
   }
 }
 
+// ---- Announcement replies ("Who's coming?") and who received / read each announcement ----
+const ANSWERS = ['yes', 'maybe', 'no'];
+const EVENTS = ['received', 'opened', 'seen'];
+async function nameForDevice(env, device) {
+  const r = await env.DB.prepare(`SELECT name FROM (
+      SELECT name, 1 AS p FROM push_subs WHERE device = ?1 AND name IS NOT NULL
+      UNION ALL SELECT name, 2 FROM rsvps WHERE device = ?1 AND name IS NOT NULL
+      UNION ALL SELECT name, 3 FROM ann_events WHERE device = ?1 AND name IS NOT NULL
+      UNION ALL SELECT name, 4 FROM likes WHERE device = ?1 AND name IS NOT NULL) ORDER BY p LIMIT 1`).bind(device).first();
+  return r ? r.name : null;
+}
+async function rsvpSummary(env, id, device) {
+  const rows = (await env.DB.prepare('SELECT device, name, answer FROM rsvps WHERE ann_id = ? ORDER BY at ASC').bind(id).all()).results || [];
+  const out = { yes: [], maybe: [], no: [], mine: null };
+  for (const r of rows) {
+    if (out[r.answer]) out[r.answer].push(r.name || 'Unnamed phone');
+    if (device && r.device === device) out.mine = r.answer;
+  }
+  return out;
+}
+async function annRow(env, id) {
+  return env.DB.prepare('SELECT id, rsvp FROM announcements WHERE id = ? AND hidden = 0').bind(id).first();
+}
+// For the admin page: per announcement, who it went to, who received it, who read it, and replies.
+async function adminStats(env) {
+  const anns = (await env.DB.prepare("SELECT id, rsvp FROM announcements WHERE hidden = 0 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days')").all()).results || [];
+  if (!anns.length) return {};
+  const ids = anns.map(a => a.id), qs = ids.map(() => '?').join(',');
+  const ev = (await env.DB.prepare(`SELECT ann_id, device, kind, name FROM ann_events WHERE ann_id IN (${qs})`).bind(...ids).all()).results || [];
+  const rs = (await env.DB.prepare(`SELECT ann_id, device, name, answer FROM rsvps WHERE ann_id IN (${qs})`).bind(...ids).all()).results || [];
+  // Best-known name for each phone.
+  const names = {};
+  const known = (await env.DB.prepare(`SELECT device, name FROM likes WHERE name IS NOT NULL UNION ALL SELECT device, name FROM ann_events WHERE name IS NOT NULL
+      UNION ALL SELECT device, name FROM rsvps WHERE name IS NOT NULL UNION ALL SELECT device, name FROM push_subs WHERE name IS NOT NULL AND device IS NOT NULL`).all()).results || [];
+  for (const k of known) names[k.device] = k.name; // later sources (phones' own saved name) win
+  const nm = d => names[d] || 'Unnamed phone';
+  const out = {};
+  for (const a of anns) {
+    const e = ev.filter(x => x.ann_id === a.id), r = rs.filter(x => x.ann_id === a.id);
+    const set = kinds => [...new Set(e.filter(x => kinds.includes(x.kind)).map(x => x.device))];
+    const sentTo = set(['sent']), received = set(['received', 'opened', 'seen']), read = set(['opened', 'seen']);
+    const answered = {};
+    for (const x of r) answered[x.device] = x.answer;
+    const devices = [...new Set([...sentTo, ...received, ...Object.keys(answered)])];
+    out[a.id] = {
+      sent: sentTo.length, received: received.length, read: read.length,
+      readBy: read.map(nm).sort(),
+      notRead: devices.filter(d => !read.includes(d) && !answered[d]).map(d => nm(d) + (received.includes(d) ? '' : ' (not received)')).sort(),
+      rsvp: a.rsvp ? { yes: r.filter(x => x.answer === 'yes').map(x => x.name || nm(x.device)), maybe: r.filter(x => x.answer === 'maybe').map(x => x.name || nm(x.device)), no: r.filter(x => x.answer === 'no').map(x => x.name || nm(x.device)) } : null
+    };
+  }
+  return out;
+}
+
 async function likeInfo(env, item, device) {
   const rows = await env.DB.prepare('SELECT device, name FROM likes WHERE item = ? ORDER BY created_at ASC LIMIT 500').bind(item).all();
   const list = rows.results || [];
@@ -166,12 +220,39 @@ export default {
 
       // Recent announcements for the Home screen.
       if (req.method === 'GET' && url.pathname === '/announcements') {
-        const rows = await env.DB.prepare("SELECT id, kind, title, body, author, created_at FROM announcements WHERE hidden = 0 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days') ORDER BY id DESC LIMIT 10").all();
-        return json(req, { items: rows.results });
+        const device = DEVICE.test(url.searchParams.get('device') || '') ? url.searchParams.get('device') : null;
+        const rows = (await env.DB.prepare("SELECT id, kind, title, body, author, created_at, rsvp FROM announcements WHERE hidden = 0 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days') ORDER BY id DESC LIMIT 10").all()).results || [];
+        for (const r of rows) if (r.rsvp) r.replies = await rsvpSummary(env, r.id, device);
+        return json(req, { items: rows });
+      }
+
+      // A phone reports it received / opened / saw an announcement.
+      if (req.method === 'POST' && url.pathname === '/ann/event') {
+        const d = await req.json().catch(() => ({}));
+        const id = parseInt(d.id, 10), name = clean(d.name, MAX_NAME) || null;
+        if (!id || !DEVICE.test(String(d.device || '')) || !EVENTS.includes(d.kind)) return json(req, { error: 'Bad request' }, 400);
+        if (!(await annRow(env, id))) return json(req, { ok: true });
+        await env.DB.prepare('INSERT OR IGNORE INTO ann_events (ann_id, device, kind, name) VALUES (?, ?, ?, ?)').bind(id, d.device, d.kind, name).run();
+        if (name) await env.DB.prepare('UPDATE push_subs SET name = ? WHERE device = ? AND name IS NULL').bind(name, d.device).run();
+        return json(req, { ok: true });
+      }
+
+      // "Who's coming?" answer: yes / maybe / no. One answer per phone; it can be changed.
+      if (req.method === 'POST' && url.pathname === '/rsvp') {
+        const d = await req.json().catch(() => ({}));
+        const id = parseInt(d.id, 10);
+        if (!id || !DEVICE.test(String(d.device || '')) || !ANSWERS.includes(d.answer)) return json(req, { error: 'Bad request' }, 400);
+        const ann = await annRow(env, id);
+        if (!ann || !ann.rsvp) return json(req, { error: 'This announcement does not take replies' }, 400);
+        const name = clean(d.name, MAX_NAME) || await nameForDevice(env, d.device);
+        if (!name) return json(req, { error: 'Please add your name' }, 400);
+        await env.DB.prepare('INSERT OR REPLACE INTO rsvps (ann_id, device, name, answer) VALUES (?, ?, ?, ?)').bind(id, d.device, name, d.answer).run();
+        await env.DB.prepare("INSERT OR IGNORE INTO ann_events (ann_id, device, kind, name) VALUES (?, ?, 'seen', ?)").bind(id, d.device, name).run();
+        return json(req, { ok: true, replies: await rsvpSummary(env, id, d.device) });
       }
 
       // Admin: check the code, or post a team announcement (also sent as a notification).
-      if (req.method === 'POST' && (url.pathname === '/admin/check' || url.pathname === '/announce' || url.pathname === '/announce/hide')) {
+      if (req.method === 'POST' && (url.pathname === '/admin/check' || url.pathname === '/announce' || url.pathname === '/announce/hide' || url.pathname === '/admin/stats')) {
         const d = await req.json().catch(() => ({}));
         const gate = await adminGate(req, env, d.code);
         if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
@@ -180,6 +261,7 @@ export default {
           const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first();
           return json(req, { ok: true, phones: n ? n.n : 0 });
         }
+        if (url.pathname === '/admin/stats') return json(req, { stats: await adminStats(env) });
         if (url.pathname === '/announce/hide') {
           const id = parseInt(d.id, 10);
           if (!id) return json(req, { error: 'Bad request' }, 400);
@@ -189,9 +271,15 @@ export default {
         const author = clean(d.author, MAX_NAME), body = clean(d.body, MAX_ANN);
         if (!author) return json(req, { error: 'Please add your name' }, 400);
         if (!body) return json(req, { error: 'Please write the announcement' }, 400);
-        const row = await env.DB.prepare("INSERT INTO announcements (kind, title, body, author) VALUES ('team', ?, ?, ?) RETURNING id, kind, title, body, author, created_at")
-          .bind('📣 ' + author, body, author).first();
-        const r = await sendAll(env, { title: '📣 Announcement from ' + author, body, tag: 'ann-' + row.id, url: 'https://atsocfc.github.io/#home' });
+        const rsvp = d.rsvp ? 1 : 0;
+        const row = await env.DB.prepare("INSERT INTO announcements (kind, title, body, author, rsvp) VALUES ('team', ?, ?, ?, ?) RETURNING id, kind, title, body, author, created_at, rsvp")
+          .bind('📣 ' + author, body, author, rsvp).first();
+        const r = await sendAll(env, {
+          id: row.id, rsvp,
+          title: rsvp ? '📣 ' + author + ": Who's coming?" : '📣 Announcement from ' + author,
+          body: rsvp ? body + '\nTap to say if you can make it.' : body,
+          tag: 'ann-' + row.id, url: 'https://atsocfc.github.io/#home'
+        });
         await env.DB.prepare('UPDATE announcements SET sent = ? WHERE id = ?').bind(r.sent, row.id).run();
         return json(req, { ok: true, item: row, ...r });
       }

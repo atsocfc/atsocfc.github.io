@@ -44,6 +44,16 @@ textarea{min-height:120px}
 .item span{font-size:12px;color:var(--muted)}
 .item button{border:1px solid var(--line);background:none;color:var(--muted);border-radius:8px;font:600 12px Inter,sans-serif;padding:8px 10px;min-height:36px;cursor:pointer;flex:none}
 .empty{color:var(--muted);text-align:center;padding:16px}
+.chk{display:flex;align-items:center;gap:10px;background:var(--dark);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:15px;color:var(--light);margin:0}
+.chk input{width:22px;height:22px;accent-color:var(--y);flex:none;margin:0}
+.chk small{display:block;color:var(--muted);font-size:12px}
+.stats{margin-top:8px;font-size:13px;color:var(--light)}
+.stats .sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.stats .pill{background:var(--dark);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.item .det{border:0;min-height:32px;padding:6px 0;border-radius:0}
+.det{border:0;background:none;color:var(--light);font:600 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0;min-height:32px}
+.names{font-size:13px;line-height:1.6;color:var(--muted);margin-top:4px}
+.names b{color:var(--light);font-weight:600}
 .tip{font-size:12px;color:var(--muted);margin:14px 4px 0;line-height:1.55}
 .tip a{color:var(--muted)}
 .hidden{display:none!important}
@@ -72,6 +82,7 @@ textarea{min-height:120px}
       <label for="body">Announcement</label>
       <textarea id="body" maxlength="500" placeholder="e.g. Game moved to 6pm this Sunday. Bring white shirts."></textarea>
       <div class="row"><span class="phones" id="phones"></span><span class="count" id="count">0/500</span></div>
+      <label class="chk"><input type="checkbox" id="rsvp"><span>Ask who's coming<small>Teammates can answer I'm in / Maybe / Can't, e.g. for training</small></span></label>
       <div class="msg" id="send-msg" role="status"></div>
       <button class="btn" type="submit" id="send">Send to team</button>
     </form>
@@ -135,32 +146,52 @@ textarea{min-height:120px}
     m.className = 'msg err';
     if(!name){ m.textContent = 'Add your name'; $('name').focus(); return; }
     if(!body){ m.textContent = 'Write the announcement'; $('body').focus(); return; }
-    if(!confirm('Send this to the team' + (phones ? ' (' + phones + ' phone' + (phones === 1 ? '' : 's') + ')' : '') + '?\n\n' + body)) { m.textContent = ''; return; }
+    var rsvp = $('rsvp').checked;
+    if(!confirm('Send this to the team' + (phones ? ' (' + phones + ' phone' + (phones === 1 ? '' : 's') + ')' : '') + '?' + (rsvp ? "\n(asking who's coming)" : '') + '\n\n' + body)) { m.textContent = ''; return; }
     var b = $('send'); b.disabled = true; m.className = 'msg'; m.textContent = 'Sending…';
-    api('/announce', {code: code, author: name, body: body}).then(function(d){
+    api('/announce', {code: code, author: name, body: body, rsvp: rsvp}).then(function(d){
       if(d.error){
         m.className = 'msg err'; m.textContent = d.error;
         if(/code/.test(d.error)){ ls('atsoc-admin', null); code = ''; showLogin(d.error); }
         return;
       }
       ls('atsoc-name', name);
-      $('body').value = ''; $('count').textContent = '0/500';
+      $('body').value = ''; $('count').textContent = '0/500'; $('rsvp').checked = false;
       m.className = 'msg ok';
       m.textContent = d.total ? 'Sent ✓ Delivered to ' + d.sent + ' of ' + d.total + ' phone' + (d.total === 1 ? '' : 's') + '.' : 'Posted ✓ It shows in the app. No phones have notifications on yet.';
       loadList();
     }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; }).then(function(){ b.disabled = false; });
   });
 
+  var openDet = {};
+  function names(t, l){ return l && l.length ? '<div><b>' + t + ' (' + l.length + '):</b> ' + l.map(esc).join(', ') + '</div>' : ''; }
+  function statsHtml(a, st){
+    if(!st) return '';
+    var pills = '<span class="pill">📨 Delivered ' + st.received + (st.sent > st.received ? ' of ' + st.sent : '') + '</span><span class="pill">👀 Read ' + st.read + '</span>';
+    var r = st.rsvp;
+    if(r) pills += '<span class="pill">✅ ' + r.yes.length + '</span><span class="pill">🤔 ' + r.maybe.length + '</span><span class="pill">❌ ' + r.no.length + '</span>';
+    var det = (r ? names("✅ Coming", r.yes) + names('🤔 Maybe', r.maybe) + names("❌ Can't make it", r.no) : '')
+      + names('👀 Read', st.readBy) + names(r ? 'No answer yet' : 'Not read yet', st.notRead);
+    return '<div class="stats"><div class="sl">' + pills + '</div>'
+      + (det ? '<button type="button" class="det" data-det="' + a.id + '" aria-expanded="' + (openDet[a.id] ? 'true' : 'false') + '">' + (openDet[a.id] ? 'Hide names' : 'Show names') + '</button><div class="names"' + (openDet[a.id] ? '' : ' hidden') + '>' + det + '</div>' : '')
+      + '</div>';
+  }
+  var lastItems = [], lastStats = {};
+  function drawList(){
+    $('list').innerHTML = lastItems.length ? lastItems.map(function(a){
+      return '<div class="item"><div><b>' + esc(a.kind === 'team' ? '📣 ' + (a.author || 'Team') + (a.rsvp ? " · Who's coming?" : '') : a.title) + '</b><p>' + esc(a.body) + '</p><span>' + esc(ago(a.created_at)) + '</span>'
+        + statsHtml(a, lastStats[a.id]) + '</div>'
+        + '<button type="button" data-id="' + a.id + '">Remove</button></div>';
+    }).join('') : '<div class="empty">Nothing in the last 30 days.</div>';
+  }
   function loadList(){
-    api('/announcements').then(function(d){
-      var items = (d && d.items) || [];
-      $('list').innerHTML = items.length ? items.map(function(a){
-        return '<div class="item"><div><b>' + esc(a.kind === 'team' ? '📣 ' + (a.author || 'Team') : a.title) + '</b><p>' + esc(a.body) + '</p><span>' + esc(ago(a.created_at)) + '</span></div>'
-          + '<button type="button" data-id="' + a.id + '">Remove</button></div>';
-      }).join('') : '<div class="empty">Nothing in the last 30 days.</div>';
+    Promise.all([api('/announcements'), api('/admin/stats', {code: code}).catch(function(){ return {}; })]).then(function(res){
+      lastItems = (res[0] && res[0].items) || []; lastStats = (res[1] && res[1].stats) || {};
+      drawList();
     }).catch(function(){ $('list').innerHTML = '<div class="empty">Couldn\'t load. Check your connection.</div>'; });
   }
   $('list').addEventListener('click', function(e){
+    var dt = e.target.closest('[data-det]'); if(dt){ openDet[dt.dataset.det] = !openDet[dt.dataset.det]; drawList(); return; }
     var b = e.target.closest('[data-id]'); if(!b) return;
     if(!confirm('Remove this announcement from the app?')) return;
     b.disabled = true;
@@ -169,6 +200,9 @@ textarea{min-height:120px}
   });
   $('logout').addEventListener('click', function(){ ls('atsoc-admin', null); code = ''; $('code').value = ''; showLogin(); });
 
+  // Keep the numbers fresh while the page is open, and when coming back to it.
+  setInterval(function(){ if(code && !$('main').classList.contains('hidden') && !document.hidden) loadList(); }, 30000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && code && !$('main').classList.contains('hidden')) loadList(); });
   if(code){
     check(code).then(function(d){ if(d.error){ ls('atsoc-admin', null); showLogin(); } else showMain(); })
       .catch(function(){ showMain(); });
