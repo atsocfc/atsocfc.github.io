@@ -13,3 +13,9 @@ Comments and likes for the ATSOC FC app. Cloudflare deploys this folder automati
 - **Notifications** use Web Push. The private signing key is in D1 `config.vapid_jwk`; the public key is in `index.html` (`VAPID`). Phones' subscriptions are in `push_subs`.
 - **League alerts:** a cron trigger (see `wrangler.jsonc`) runs `league.js` every 3 hours and every 30 minutes on Sunday evenings. It notifies about new ATSOC results, kick-off/court/date changes, new fixtures and ladder moves. Last run: `GET /status`.
 - Remove an announcement: `UPDATE announcements SET hidden = 1 WHERE id = <id>;`
+
+## Photos from the admin page
+
+- Uploaded on https://atsocfc.github.io/admin.html (resized on the phone: 1600px + 480px square thumbnail).
+- Images are stored in the KV namespace `atsoc-photos` (binding `PHOTOS`, keys `photo/<id>/full|thumb`); the list is the D1 table `photos`.
+- Deleting a GitHub-gallery photo (photos/full) only hides it in the app (D1 table `photo_hidden`); the file stays in the repo.

@@ -1,5 +1,6 @@
 // ATSOC FC app – comments, likes, announcements and notifications (Cloudflare Worker + D1 database "atsoc-comments").
 // Deployed automatically by Cloudflare Workers Builds from this folder; binding name: DB.
+// Photos uploaded from the admin page are stored in KV (binding PHOTOS).
 // Teammates comment with just a name; likes are one per phone (a random id the app keeps).
 // Announcements need the team admin code (only its SHA-256 is stored, in the D1 `config` table).
 import { sendAll, sendOne, allowedEndpoint } from './push.js';
@@ -301,6 +302,62 @@ export default {
       if (req.method === 'GET' && url.pathname === '/status') {
         const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'league_check'").first();
         return json(req, { leagueCheck: row ? JSON.parse(row.value) : null });
+      }
+
+      // ---- Photos uploaded from the admin page. Images live in KV (binding PHOTOS), the list in D1 `photos`.
+      // Photos from the GitHub gallery can't be deleted from here, so "delete" hides them (D1 `photo_hidden`).
+      const pm = url.pathname.match(/^\/photo\/(\d+)\/(full|thumb)$/);
+      if (req.method === 'GET' && pm) {
+        const img = await env.PHOTOS.get(`photo/${pm[1]}/${pm[2]}`, { type: 'stream', cacheTtl: 86400 });
+        if (!img) return new Response('Not found', { status: 404, headers: { 'Access-Control-Allow-Origin': '*' } });
+        return new Response(img, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' } });
+      }
+      if (req.method === 'GET' && url.pathname === '/photos') {
+        const rows = (await env.DB.prepare('SELECT id, w, h, author, created_at FROM photos WHERE hidden = 0 ORDER BY id DESC').all()).results || [];
+        const hid = (await env.DB.prepare('SELECT item FROM photo_hidden').all()).results || [];
+        const base = url.origin;
+        return json(req, {
+          photos: rows.map(r => ({ id: 'u' + r.id, src: `${base}/photo/${r.id}/full`, thumb: `${base}/photo/${r.id}/thumb`, w: r.w, h: r.h, author: r.author, date: r.created_at })),
+          hidden: hid.map(x => x.item)
+        });
+      }
+      if (req.method === 'POST' && ['/photos/upload', '/photos/delete', '/photos/notify'].includes(url.pathname)) {
+        const multipart = (req.headers.get('Content-Type') || '').startsWith('multipart/form-data');
+        const form = multipart ? await req.formData() : null;
+        const d = multipart ? {} : await req.json().catch(() => ({}));
+        const gate = await adminGate(req, env, multipart ? form.get('code') : d.code);
+        if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
+        if (gate !== 'ok') return json(req, { error: 'That code is not right' }, 403);
+        if (url.pathname === '/photos/upload') {
+          if (!form) return json(req, { error: 'Bad request' }, 400);
+          const full = form.get('full'), thumb = form.get('thumb');
+          const w = parseInt(form.get('w'), 10) || 0, h = parseInt(form.get('h'), 10) || 0, author = clean(form.get('author'), MAX_NAME) || null;
+          if (!full || !thumb || typeof full === 'string' || typeof thumb === 'string') return json(req, { error: 'No photo received' }, 400);
+          if (full.size > 3e6 || thumb.size > 5e5) return json(req, { error: 'Photo is too big' }, 413);
+          const fb = new Uint8Array(await full.arrayBuffer()), tb = new Uint8Array(await thumb.arrayBuffer());
+          const jpeg = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+          if (!jpeg(fb) || !jpeg(tb)) return json(req, { error: 'Only photos (JPEG) can be uploaded' }, 400);
+          const row = await env.DB.prepare('INSERT INTO photos (w, h, author, hidden) VALUES (?, ?, ?, 1) RETURNING id').bind(w, h, author).first();
+          await env.PHOTOS.put(`photo/${row.id}/full`, fb);
+          await env.PHOTOS.put(`photo/${row.id}/thumb`, tb);
+          await env.DB.prepare('UPDATE photos SET hidden = 0 WHERE id = ?').bind(row.id).run();
+          return json(req, { ok: true, id: 'u' + row.id });
+        }
+        if (url.pathname === '/photos/delete') {
+          const item = String(d.item || '');
+          const up = item.match(/^photo:u(\d+)$/);
+          if (up) {
+            await env.DB.prepare('UPDATE photos SET hidden = 1 WHERE id = ?').bind(+up[1]).run();
+            await env.PHOTOS.delete(`photo/${up[1]}/full`);
+            await env.PHOTOS.delete(`photo/${up[1]}/thumb`);
+          } else if (ITEM.test(item) && item.startsWith('photo:')) {
+            await env.DB.prepare('INSERT OR IGNORE INTO photo_hidden (item) VALUES (?)').bind(item).run();
+          } else return json(req, { error: 'Bad request' }, 400);
+          return json(req, { ok: true });
+        }
+        const n = Math.max(1, Math.min(50, parseInt(d.count, 10) || 1)), who = clean(d.author, MAX_NAME) || 'The admin';
+        const r = await sendAll(env, { title: '📸 New photos', body: `${who} added ${n} new photo${n === 1 ? '' : 's'} to the gallery.`, tag: 'photos', url: 'https://atsocfc.github.io/#photos' });
+        return json(req, { ok: true, ...r });
       }
 
       if (url.pathname === '/') return json(req, { ok: true, service: 'atsoc-comments' });

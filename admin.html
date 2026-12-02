@@ -54,6 +54,14 @@ textarea{min-height:120px}
 .det{border:0;background:none;color:var(--light);font:600 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0;min-height:32px}
 .names{font-size:13px;line-height:1.6;color:var(--muted);margin-top:4px}
 .names b{color:var(--light);font-weight:600}
+.upl{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--y);color:var(--dark);font:800 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;border-radius:12px;padding:13px 22px;min-height:48px;cursor:pointer;text-align:center}
+.upl input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.upl.busy{opacity:.6;pointer-events:none}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pcell{position:relative;border-radius:10px;overflow:hidden;background:var(--panel);aspect-ratio:1}
+.pcell img{width:100%;height:100%;object-fit:cover;display:block}
+.pcell button{position:absolute;right:5px;bottom:5px;border:0;background:rgba(15,27,45,.9);color:#FF9A9A;border-radius:8px;font:700 12px Inter,sans-serif;padding:6px 10px;min-height:32px;cursor:pointer}
+.pcell button:disabled{opacity:.6}
 .tip{font-size:12px;color:var(--muted);margin:14px 4px 0;line-height:1.55}
 .tip a{color:var(--muted)}
 .hidden{display:none!important}
@@ -89,6 +97,18 @@ textarea{min-height:120px}
   </div>
   <p class="tip">Everyone who turned on notifications gets it straight away. It also shows at the top of the app's Home screen for 7 days.</p>
 
+  <h2>Photos</h2>
+  <div class="card">
+    <form id="photo-form" onsubmit="return false">
+      <label class="chk"><input type="checkbox" id="pnotify"><span>Let the team know<small>Sends a notification when the upload finishes</small></span></label>
+      <label class="upl" id="upl"><input type="file" id="pfile" accept="image/*" multiple>📷 Upload photos</label>
+      <div class="msg" id="pmsg" role="status"></div>
+    </form>
+  </div>
+  <p class="tip">Photos are resized on your phone before uploading, so it's quick even on mobile data. Teammates can like, comment on and save them.</p>
+  <div class="row" style="margin:18px 4px 10px"><h2 style="margin:0">Gallery</h2><span class="count" id="pcount"></span></div>
+  <div class="pgrid" id="pgrid"><div class="empty">Loading…</div></div>
+
   <h2>Recent announcements</h2>
   <div id="list"><div class="empty">Loading…</div></div>
   <p class="tip">Remove takes an announcement off the app. Notifications already sent stay on people's phones.<br>
@@ -122,7 +142,7 @@ textarea{min-height:120px}
     $('login').classList.add('hidden'); $('main').classList.remove('hidden');
     $('name').value = $('name').value || ls('atsoc-name') || '';
     $('phones').textContent = phones === 1 ? '1 phone has notifications on' : phones + ' phones have notifications on';
-    loadList();
+    loadList(); loadPhotos();
   }
   function check(c){
     return api('/admin/check', {code: c}).then(function(d){
@@ -199,6 +219,89 @@ textarea{min-height:120px}
       .catch(function(){ alert('No connection. Try again.'); b.disabled = false; });
   });
   $('logout').addEventListener('click', function(){ ls('atsoc-admin', null); code = ''; $('code').value = ''; showLogin(); });
+
+  // ---- Photos ----
+  function photoId(p){ return 'photo:' + (p.id || p.src.split('/').pop().replace(/\.[a-z]+$/i, '')); }
+  function loadPhotos(){
+    Promise.all([
+      fetch('photos.json?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.ok ? r.json() : {photos: []}; }).catch(function(){ return {photos: []}; }),
+      api('/photos').catch(function(){ return {}; })
+    ]).then(function(a){
+      var u = a[1] || {}, hid = u.hidden || [];
+      var list = (u.photos || []).concat(a[0].photos || []).filter(function(p){ return hid.indexOf(photoId(p)) < 0; });
+      $('pcount').textContent = list.length + ' photo' + (list.length === 1 ? '' : 's');
+      $('pgrid').innerHTML = list.length ? list.map(function(p){
+        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy"><button type="button" data-del="' + esc(photoId(p)) + '">Delete</button></div>';
+      }).join('') : '<div class="empty" style="grid-column:1/-1">No photos yet.</div>';
+    });
+  }
+  $('pgrid').addEventListener('click', function(e){
+    var b = e.target.closest('[data-del]'); if(!b) return;
+    if(!confirm('Delete this photo from the app? Its likes and comments go too.')) return;
+    b.disabled = true; b.textContent = 'Deleting…';
+    api('/photos/delete', {code: code, item: b.dataset.del}).then(function(d){
+      if(d.error){ alert(d.error); b.disabled = false; b.textContent = 'Delete'; return; }
+      b.closest('.pcell').remove();
+      var n = document.querySelectorAll('.pcell').length; $('pcount').textContent = n + ' photo' + (n === 1 ? '' : 's');
+    }).catch(function(){ alert('No connection. Try again.'); b.disabled = false; b.textContent = 'Delete'; });
+  });
+  function loadImage(file){
+    return new Promise(function(res, rej){
+      var u = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){ res({img: img, url: u}); };
+      img.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('That file isn\'t a photo the phone can read')); };
+      img.src = u;
+    });
+  }
+  function toBlob(c, q){ return new Promise(function(res){ c.toBlob(res, 'image/jpeg', q); }); }
+  // Make a 1600px photo and a 480px square thumbnail, like the GitHub gallery does.
+  function prepare(file){
+    return loadImage(file).then(function(o){
+      var img = o.img, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h));
+      var fw = Math.round(w * k), fh = Math.round(h * k);
+      var c = document.createElement('canvas'); c.width = fw; c.height = fh;
+      c.getContext('2d').drawImage(img, 0, 0, fw, fh);
+      var t = document.createElement('canvas'); t.width = t.height = 480;
+      var side = Math.min(w, h);
+      t.getContext('2d').drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 480, 480);
+      URL.revokeObjectURL(o.url);
+      return toBlob(c, 0.85).then(function(full){
+        return full && full.size > 2.8e6 ? toBlob(c, 0.7) : full;
+      }).then(function(full){
+        return toBlob(t, 0.8).then(function(thumb){ return {full: full, thumb: thumb, w: fw, h: fh}; });
+      });
+    });
+  }
+  function uploadOne(file){
+    return prepare(file).then(function(x){
+      var f = new FormData();
+      f.append('code', code); f.append('author', ls('atsoc-name') || $('name').value.trim() || '');
+      f.append('w', x.w); f.append('h', x.h);
+      f.append('full', x.full, 'photo.jpg'); f.append('thumb', x.thumb, 'thumb.jpg');
+      return fetch(API + '/photos/upload', {method: 'POST', body: f}).then(function(r){ return r.json(); });
+    }).then(function(d){ if(d.error) throw new Error(d.error); return d; });
+  }
+  $('pfile').addEventListener('change', function(){
+    var files = [].slice.call(this.files || []), input = this, m = $('pmsg'), done = 0, failed = 0, lastErr = '';
+    if(!files.length) return;
+    $('upl').classList.add('busy'); m.className = 'msg';
+    var chain = Promise.resolve();
+    files.forEach(function(file, i){
+      chain = chain.then(function(){
+        m.textContent = 'Uploading ' + (i + 1) + ' of ' + files.length + '…';
+        return uploadOne(file).then(function(){ done++; }).catch(function(e){ failed++; lastErr = e.message; if(/code/.test(e.message)){ ls('atsoc-admin', null); } });
+      });
+    });
+    chain.then(function(){
+      input.value = '';
+      $('upl').classList.remove('busy');
+      if(done && $('pnotify').checked) api('/photos/notify', {code: code, count: done, author: $('name').value.trim() || ls('atsoc-name') || ''}).catch(function(){});
+      m.className = 'msg ' + (failed ? 'err' : 'ok');
+      m.textContent = (done ? 'Uploaded ' + done + ' photo' + (done === 1 ? '' : 's') + ' ✓' : '') + (failed ? (done ? ' · ' : '') + failed + ' failed' + (lastErr ? ': ' + lastErr : '') : '');
+      $('pnotify').checked = false;
+      loadPhotos();
+    });
+  });
 
   // Keep the numbers fresh while the page is open, and when coming back to it.
   setInterval(function(){ if(code && !$('main').classList.contains('hidden') && !document.hidden) loadList(); }, 30000);

@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.3">
+<meta name="app-version" content="2026-12-02.4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -123,6 +123,9 @@ nav button.on{color:var(--y)}
 .pnav{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
 .pnav button{border:0;background:var(--panel);color:var(--light);border-radius:10px;padding:10px 14px;min-height:44px;font:600 14px Inter,sans-serif;cursor:pointer}
 .pnav button:disabled{opacity:.35;cursor:default}
+.pdl{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid var(--line);background:none;color:var(--light);border-radius:10px;padding:10px 14px;min-height:44px;margin-top:8px;font:600 14px Inter,sans-serif;cursor:pointer}
+.pdl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pdl:disabled{opacity:.6}
 .likers-btn{border:0;background:none;color:var(--light);font:600 14px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 2px;min-height:44px}
 .likers{background:var(--panel);border-radius:12px;padding:10px 12px;margin:-2px 0 12px;font-size:14px;line-height:1.5}
 .likers b{display:block;font:700 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--y);margin-bottom:4px}
@@ -328,7 +331,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="lb-top"><span id="lb-count"></span><button type="button" id="lb-close" aria-label="Close photo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="lb-stage" id="lb-stage"><img id="lb-img" alt=""></div>
-  <div class="lb-btns"><button type="button" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="lb-btns"><button type="button" id="lb-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><button type="button" id="lb-dl" aria-label="Save photo"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" id="lb-next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="sheet-panel"><div class="sheet-head"><h3 id="sheet-title"></h3><button type="button" id="sheet-close" aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sheet-body"></div></div>
@@ -532,12 +535,13 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
   var lbI = 0, lastFocus = null;
   function lbShow(i){
     lbI = (i + PH.length) % PH.length;
-    $('lb-img').src = PH[lbI].src;
+    $('lb-img').src = PH[lbI].src; photoBlob(PH[lbI]);
     $('lb-img').alt = 'Photo ' + (lbI+1) + ' of ' + PH.length;
     $('lb-count').textContent = (lbI+1) + ' / ' + PH.length;
     var nx = PH[(lbI+1) % PH.length]; if(nx){ var pre = new Image(); pre.src = nx.src; }
     drawLbSocial();
   }
+  $('lb-dl').addEventListener('click', function(){ savePhoto(PH[lbI], this); });
   function openLb(i){ lastFocus = document.activeElement; lbShow(i); $('lb').classList.add('on'); document.body.style.overflow = 'hidden'; $('lb-close').focus(); }
   function closeLb(){ $('lb').classList.remove('on'); document.body.style.overflow = ''; if(lastFocus) lastFocus.focus(); }
   $('lb-close').addEventListener('click', closeLb);
@@ -777,7 +781,34 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
   var SOC = {};
   function myName(){ try { return localStorage.getItem('atsoc-name') || ''; } catch(e){ return ''; } }
   function saveName(n){ try { localStorage.setItem('atsoc-name', n); } catch(e){} }
-  function photoId(p){ return 'photo:' + p.src.split('/').pop().replace(/\.[a-z]+$/i, ''); }
+  function photoId(p){ return 'photo:' + (p.id || p.src.split('/').pop().replace(/\.[a-z]+$/i, '')); }
+  // Save a photo: on phones this opens the share sheet (choose "Save Image" to put it in Photos); elsewhere it downloads.
+  var blobs = {};
+  function photoBlob(p){
+    if(!blobs[p.src]) blobs[p.src] = fetch(p.src).then(function(r){ if(!r.ok) throw new Error('http'); return r.blob(); }).then(function(b){ blobs[p.src].ready = b; return b; });
+    blobs[p.src].catch(function(){ delete blobs[p.src]; });
+    return blobs[p.src];
+  }
+  function savePhoto(p, btn){
+    var name = 'ATSOC-FC-' + photoId(p).slice(6) + '.jpg';
+    var phone = /iP(hone|ad|od)|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function download(b){
+      var u = URL.createObjectURL(b), a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 10000);
+    }
+    function give(b){
+      var file = typeof File === 'function' ? new File([b], name, {type: 'image/jpeg'}) : null;
+      if(phone && file && navigator.canShare && navigator.canShare({files: [file]})){
+        return navigator.share({files: [file]}).catch(function(e){ if(e && e.name === 'AbortError') return; download(b); });
+      }
+      download(b);
+    }
+    var pr = photoBlob(p);
+    if(pr.ready){ give(pr.ready); return; } // share sheet must open straight from the tap
+    if(btn) btn.disabled = true;
+    pr.then(give).catch(function(){ toast('Couldn\'t save the photo. Try again.'); }).then(function(){ if(btn) btn.disabled = false; });
+  }
   function ago(iso){
     var s = (Date.now() - new Date(iso).getTime()) / 1000;
     if(s < 60) return 'just now'; if(s < 3600) return Math.floor(s/60) + 'm ago';
@@ -821,11 +852,14 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     openSheet('Photo ' + (pI+1) + ' of ' + PH.length,
       '<div class="pview"><button type="button" class="pimg" data-open="'+pI+'" aria-label="View photo full screen"><img src="'+esc(p.src)+'" alt="Team photo '+(pI+1)+'"></button>'
       + (PH.length > 1 ? '<div class="pnav"><button type="button" data-go="'+(pI-1)+'"'+(pI===0?' disabled':'')+'>‹ Previous</button><button type="button" data-go="'+(pI+1)+'"'+(pI===PH.length-1?' disabled':'')+'>Next ›</button></div>' : '')
+      + '<button type="button" class="pdl" data-dl="'+pI+'"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save photo</button>'
       + '</div>' + socialHtml(photoId(p)));
     initSocials();
+    photoBlob(p);
   }
   $('sheet-body').addEventListener('click', function(e){
     var o = e.target.closest('[data-open]'); if(o){ openLb(+o.dataset.open); return; }
+    var dl = e.target.closest('[data-dl]'); if(dl){ savePhoto(PH[+dl.dataset.dl], dl); return; }
     var g = e.target.closest('[data-go]'); if(g && !g.disabled) openPhoto(+g.dataset.go);
   });
   function drawLbSocial(){
@@ -1118,7 +1152,16 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     if(loading) return; loading = true;
     var btn = $('refresh'); btn.classList.add('spin');
     var first = !D, cur = (document.querySelector('.view.on') || {id:'v-home'}).id.slice(2);
-    var photos = fetch('photos.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : {photos:[]}; }).catch(function(){ return {photos:[]}; });
+    var ghPhotos = fetch('photos.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : {photos:[]}; }).catch(function(){ return {photos:[]}; });
+    var upPhotos = Promise.race([
+      fetch(API + '/photos', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
+      new Promise(function(res){ setTimeout(function(){ res(null); }, 4000); })
+    ]);
+    // Gallery = photos uploaded from the admin page (newest first) + the GitHub gallery, minus deleted ones.
+    var photos = Promise.all([ghPhotos, upPhotos]).then(function(a){
+      var u = a[1] || {}, hid = u.hidden || [];
+      return {photos: (u.photos || []).concat((a[0] && a[0].photos) || []).filter(function(p){ return hid.indexOf(photoId(p)) < 0; })};
+    });
     var live = Promise.race([
       fetch(API + '/recent', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
       new Promise(function(res){ setTimeout(function(){ res(null); }, 4000); })
