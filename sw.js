@@ -14,7 +14,7 @@ self.addEventListener('push', function(e){
   try { d = e.data ? e.data.json() : {}; } catch(err){ d = { body: e.data ? e.data.text() : '' }; }
   var opts = {
     body: d.body || '',
-    icon: 'icon-192.png',
+    icon: 'icon-crest-192.png',
     tag: d.tag || undefined,
     renotify: !!d.tag,
     data: { url: d.url || './', id: d.id || 0, dv: d.dv || '', rsvp: !!d.rsvp }
@@ -47,7 +47,7 @@ self.addEventListener('notificationclick', function(e){
     // Answer straight from the notification. If the phone has no name yet, open the app to ask for it.
     e.waitUntil(post('/rsvp', { id: d.id, device: d.dv, answer: e.action }).then(function(r){
       if (r && r.ok) return self.registration.showNotification(e.action === 'yes' ? "✅ You're in" : '❌ Got it, you can’t make it', {
-        body: 'Thanks! You can change your answer in the app.', icon: 'icon-192.png', tag: n.tag || undefined, data: d
+        body: 'Thanks! You can change your answer in the app.', icon: 'icon-crest-192.png', tag: n.tag || undefined, data: d
       });
       return openApp(url);
     }));
