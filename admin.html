@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.17">
+<meta name="app-version" content="2026-12-02.18">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
@@ -749,18 +749,18 @@ textarea{min-height:120px}
       api('/photos').catch(function(){ return {}; })
     ]).then(function(a){
       var u = a[1] || {}, hid = u.hidden || [];
-      CAPS = u.captions || {};
+      CAPS = u.captions || {}; APLAYS = u.plays || {};
       var list = (u.photos || []).concat(a[0].photos || []).filter(function(p){ return hid.indexOf(photoId(p)) < 0; });
       GLIST = list;
       $('pcount').textContent = list.length + ' post' + (list.length === 1 ? '' : 's');
       $('pgrid').innerHTML = list.length ? list.map(function(p){
         var wh = photoWhen(p);
-        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy">' + (p.kind === 'video' ? '<span class="vb">' + VID + (p.dur ? mmss(p.dur) : 'Video') + '</span>' : '') + (CAPS[photoId(p)] ? '<span class="hascap">Aa</span>' : '') + (wh ? '<span>' + esc(wh) + '</span>' : '') + '<button type="button" class="ed" data-cap="' + esc(photoId(p)) + '" aria-label="Edit description" title="Edit description"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" data-del="' + esc(photoId(p)) + '" aria-label="Delete photo" title="Delete photo">' + ic('trash') + '</button></div>';
+        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy">' + (p.kind === 'video' ? '<span class="vb">' + VID + (p.dur ? mmss(p.dur) : 'Video') + ' · ▶ ' + (APLAYS[photoId(p)] || 0) + '</span>' : '') + (CAPS[photoId(p)] ? '<span class="hascap">Aa</span>' : '') + (wh ? '<span>' + esc(wh) + '</span>' : '') + '<button type="button" class="ed" data-cap="' + esc(photoId(p)) + '" aria-label="Edit description" title="Edit description"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" data-del="' + esc(photoId(p)) + '" aria-label="Delete photo" title="Delete photo">' + ic('trash') + '</button></div>';
       }).join('') : '<div class="empty" style="grid-column:1/-1">No photos yet.</div>';
     });
   }
   // ---- Descriptions ----
-  var CAPS = {}, GLIST = [], capItem = null;
+  var CAPS = {}, GLIST = [], capItem = null, APLAYS = {};
   function saveCaption(item, text){
     return api('/photos/caption', {code: code, item: item, text: text}).then(function(d){ if(d.error) throw new Error(d.error); CAPS[item] = d.text; if(!d.text) delete CAPS[item]; return d; });
   }

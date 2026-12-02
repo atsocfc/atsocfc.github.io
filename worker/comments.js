@@ -336,6 +336,22 @@ export default {
         }
         return new Response(req.method === 'HEAD' ? null : buf, { headers: { ...vh, 'Content-Length': String(size) } });
       }
+      // A video was watched (2+ seconds). Counted once per phone per 30 minutes.
+      if (req.method === 'POST' && url.pathname === '/play') {
+        const d = await req.json().catch(() => ({}));
+        const item = String(d.item || ''), m = item.match(/^photo:u(\d+)$/);
+        if (!m || !DEVICE.test(String(d.device || ''))) return json(req, { error: 'Bad request' }, 400);
+        const v = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND kind = 'video' AND hidden = 0").bind(+m[1]).first();
+        if (!v) return json(req, { error: 'Not found' }, 404);
+        const now = Math.floor(Date.now() / 1000);
+        const seen = await env.DB.prepare('SELECT at FROM play_seen WHERE item = ? AND device = ?').bind(item, d.device).first();
+        if (!seen || seen.at < now - 1800) {
+          await env.DB.prepare('INSERT OR REPLACE INTO play_seen (item, device, at) VALUES (?, ?, ?)').bind(item, d.device, now).run();
+          await env.DB.prepare('INSERT INTO video_plays (item, n) VALUES (?, 1) ON CONFLICT(item) DO UPDATE SET n = n + 1').bind(item).run();
+        }
+        const row = await env.DB.prepare('SELECT n FROM video_plays WHERE item = ?').bind(item).first();
+        return json(req, { ok: true, n: row ? row.n : 0 });
+      }
       // Upload step 1 (admin): the video file itself as the request body, streamed straight into storage.
       if (req.method === 'POST' && url.pathname === '/videos/upload') {
         const gate = await adminGate(req, env, req.headers.get('X-Admin-Code'));
@@ -361,12 +377,14 @@ export default {
         const rows = (await env.DB.prepare('SELECT id, w, h, author, created_at, kind, dur FROM photos WHERE hidden = 0 ORDER BY id DESC').all()).results || [];
         const hid = (await env.DB.prepare('SELECT item FROM photo_hidden').all()).results || [];
         const caps = (await env.DB.prepare('SELECT item, text FROM captions').all()).results || [];
+        const plays = (await env.DB.prepare('SELECT item, n FROM video_plays').all()).results || [];
         const base = url.origin;
         return json(req, {
           photos: rows.map(r => ({ id: 'u' + r.id, src: `${base}/photo/${r.id}/full`, thumb: `${base}/photo/${r.id}/thumb`, w: r.w, h: r.h, author: r.author, date: r.created_at,
             ...(r.kind === 'video' ? { kind: 'video', video: `${base}/video/${r.id}`, dur: r.dur } : {}) })),
           hidden: hid.map(x => x.item),
-          captions: Object.fromEntries(caps.map(x => [x.item, x.text]))
+          captions: Object.fromEntries(caps.map(x => [x.item, x.text])),
+          plays: Object.fromEntries(plays.map(x => [x.item, x.n]))
         });
       }
       if (req.method === 'POST' && ['/photos/upload', '/photos/delete', '/photos/notify', '/videos/poster', '/photos/caption'].includes(url.pathname)) {

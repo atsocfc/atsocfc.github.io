@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.17">
+<meta name="app-version" content="2026-12-02.18">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -190,6 +190,9 @@ nav button.on{color:var(--y)}
 .vmute svg,.vbadge svg,.vdur svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vdur{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:5px;background:rgba(10,14,22,.7);color:#fff;border-radius:999px;padding:4px 9px 4px 7px;font:700 12px Inter,sans-serif;z-index:2}
 .vdur svg{width:14px;height:14px}
+.vplays{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:4px;background:rgba(10,14,22,.7);color:#fff;border-radius:999px;padding:4px 10px 4px 7px;font:700 12px Inter,sans-serif;z-index:2}
+.vplays:empty{display:none}
+.vplays svg,.ov .pl svg{width:12px;height:12px;fill:#fff;stroke:none}
 .vbadge{position:absolute;right:6px;top:6px;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));display:grid}
 .vbadge svg{width:20px;height:20px}
 .pvid{width:100%;max-height:62vh;border-radius:14px;background:#000;display:block}
@@ -672,7 +675,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
           + '<div class="pwrap" data-tap="'+i+'" style="aspect-ratio:'+(p.w && p.h ? Math.max(p.w / p.h, 0.8).toFixed(3) : '4/3')+'">'
           + (p.kind === 'video'
               ? '<video class="fvid" data-vsrc="'+esc(p.video)+'" poster="'+esc(p.src)+'" muted playsinline loop preload="none" aria-label="Team video '+(i+1)+'"></video>'
-                + (p.dur ? '<span class="vdur">'+VIC.cam+mmss(p.dur)+'</span>' : '') + '<button type="button" class="vmute" data-mute aria-label="'+(VMUTED ? 'Turn sound on' : 'Turn sound off')+'">'+(VMUTED ? VIC.off : VIC.on)+'</button>'
+                + (p.dur ? '<span class="vdur">'+VIC.cam+mmss(p.dur)+'</span>' : '') + '<span class="vplays" data-plays="'+esc(photoId(p))+'"></span><button type="button" class="vmute" data-mute aria-label="'+(VMUTED ? 'Turn sound on' : 'Turn sound off')+'">'+(VMUTED ? VIC.off : VIC.on)+'</button>'
               : '<img src="'+esc(p.src)+'" alt="Team photo '+(i+1)+'" loading="lazy" decoding="async">')
           + '<span class="burst" aria-hidden="true"><svg viewBox="0 0 24 24">'+IP.heart+'</svg></span></div>'
           + '<div class="pact"><button type="button" class="pa-like" data-like="'+i+'" aria-label="Like" aria-pressed="false"><svg viewBox="0 0 24 24">'+IP.heart+'</svg></button>'
@@ -711,7 +714,25 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
         } else { try { vv.pause(); } catch(e){} }
       });
     }, {threshold: [0, 0.6]});
-    vids.forEach(function(vv){ vidObs.observe(vv); });
+    vids.forEach(function(vv){ vidObs.observe(vv); var post = vv.closest('[data-item]'); if(post) trackPlay(vv, post.dataset.item); });
+  }
+  // Play counts: a play is 2+ seconds watched (or the whole clip if shorter); sent once per video per app visit.
+  var PLAYS = {}, PLAYED = {};
+  function playsText(n){ return n + (n === 1 ? ' play' : ' plays'); }
+  function drawPlays(){
+    document.querySelectorAll('[data-plays]').forEach(function(el){ var n = PLAYS[el.dataset.plays] || 0; el.innerHTML = n ? '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>' + n : ''; el.setAttribute('aria-label', playsText(n)); });
+    document.querySelectorAll('[data-plays-line]').forEach(function(el){ var n = PLAYS[el.dataset.playsLine] || 0; el.innerHTML = ic('play') + '<span>Played <b>' + n + (n === 1 ? ' time' : ' times') + '</b></span>'; });
+  }
+  function trackPlay(v, item){
+    if(!v || v.dataset.track === '1') return;
+    v.dataset.track = '1';
+    v.addEventListener('timeupdate', function(){
+      var it = item || v.dataset.item; if(!it || PLAYED[it]) return;
+      if(v.currentTime >= Math.min(2, (v.duration || 2) * 0.9)){
+        PLAYED[it] = 1;
+        api('/play', {item: it, device: DEVICE}).then(function(d){ if(d && d.ok){ PLAYS[it] = d.n; drawPlays(); drawMinis(); } }).catch(function(){ PLAYED[it] = 0; });
+      }
+    });
   }
   function setMuted(m){
     VMUTED = m;
@@ -790,7 +811,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     var cur = PH[lbI], isV = cur.kind === 'video', lv = $('lb-vid');
     $('lb-img').style.display = isV ? 'none' : '';
     lv.style.display = isV ? 'block' : 'none';
-    if(isV){ if(lv.dataset.src !== cur.video){ lv.dataset.src = cur.video; lv.poster = cur.src; lv.src = cur.video; } }
+    if(isV){ if(lv.dataset.src !== cur.video){ lv.dataset.src = cur.video; lv.poster = cur.src; lv.src = cur.video; } lv.dataset.item = photoId(cur); trackPlay(lv); }
     else { try { lv.pause(); } catch(e){} }
     $('lb-img').src = cur.src; if(!isV) photoBlob(cur);
     $('lb-img').alt = 'Photo ' + (lbI+1) + ' of ' + PH.length;
@@ -1137,7 +1158,8 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     no: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
     users: '<path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>',
     mega: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
-    clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.2 2"/>'
+    clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.2 2"/>',
+    play: '<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/>'
   };
   // When a photo was added: upload time for photos from the admin page, or the time in the file name
   // (when it was taken) for the older GitHub gallery photos.
@@ -1163,8 +1185,10 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
       if(x && x.comments) parts.push(ic('chat') + x.comments);
       el.innerHTML = parts.map(function(t){ return '<span>' + t + '</span>'; }).join('');
     });
+    drawPlays();
     document.querySelectorAll('[data-socov]').forEach(function(el){
       var x = SOC[el.dataset.socov] || {likes:0, comments:0}, h = '';
+      if(PLAYS[el.dataset.socov]) h += '<span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>' + PLAYS[el.dataset.socov] + '</span>';
       if(x.likes) h += '<span>' + ic('heart') + x.likes + '</span>';
       if(x.comments) h += '<span>' + ic('chat') + x.comments + '</span>';
       el.innerHTML = h;
@@ -1186,11 +1210,12 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
         : '<button type="button" class="pimg" data-open="'+pI+'" aria-label="View photo full screen"><img src="'+esc(p.src)+'" alt="Team photo '+(pI+1)+'"></button>')
       + (p.caption ? '<div class="pdesc">' + esc(p.caption) + '</div>' : '')
       + (function(w){ return w ? '<div class="pwhen">' + ic('clock') + '<span>' + w.label + ' <b>' + esc(w.text) + '</b>' + (w.by ? ' by ' + esc(w.by) : '') + '</span></div>' : ''; })(photoWhen(p))
+      + (isV ? '<div class="pwhen" data-plays-line="' + esc(photoId(p)) + '"></div>' : '')
       + (PH.length > 1 ? '<div class="pnav"><button type="button" data-go="'+(pI-1)+'"'+(pI===0?' disabled':'')+'>‹ Previous</button><button type="button" data-go="'+(pI+1)+'"'+(pI===PH.length-1?' disabled':'')+'>Next ›</button></div>' : '')
       + '<button type="button" class="pdl" data-dl="'+pI+'"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save ' + (isV ? 'video' : 'photo') + '</button>'
       + '</div>' + socialHtml(photoId(p)));
     initSocials();
-    if(!isV) photoBlob(p);
+    if(!isV) photoBlob(p); else { drawPlays(); trackPlay(document.querySelector('#sheet-body .pvid'), photoId(p)); }
   }
   $('sheet-body').addEventListener('click', function(e){
     var o = e.target.closest('[data-open]'); if(o){ openLb(+o.dataset.open); return; }
@@ -1545,6 +1570,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     // Gallery = photos uploaded from the admin page (newest first) + the GitHub gallery, minus deleted ones.
     var photos = Promise.all([ghPhotos, upPhotos]).then(function(a){
       var u = a[1] || {}, hid = u.hidden || [], caps = u.captions || {};
+      PLAYS = u.plays || {};
       return {photos: (u.photos || []).concat((a[0] && a[0].photos) || []).filter(function(p){ return hid.indexOf(photoId(p)) < 0; })
         .map(function(p){ var c = caps[photoId(p)]; if(c) p.caption = c; return p; })};
     });
