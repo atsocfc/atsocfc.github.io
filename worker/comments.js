@@ -171,7 +171,7 @@ export default {
       }
 
       // Admin: check the code, or post a team announcement (also sent as a notification).
-      if (req.method === 'POST' && (url.pathname === '/admin/check' || url.pathname === '/announce')) {
+      if (req.method === 'POST' && (url.pathname === '/admin/check' || url.pathname === '/announce' || url.pathname === '/announce/hide')) {
         const d = await req.json().catch(() => ({}));
         const gate = await adminGate(req, env, d.code);
         if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
@@ -179,6 +179,12 @@ export default {
         if (url.pathname === '/admin/check') {
           const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first();
           return json(req, { ok: true, phones: n ? n.n : 0 });
+        }
+        if (url.pathname === '/announce/hide') {
+          const id = parseInt(d.id, 10);
+          if (!id) return json(req, { error: 'Bad request' }, 400);
+          await env.DB.prepare('UPDATE announcements SET hidden = 1 WHERE id = ?').bind(id).run();
+          return json(req, { ok: true });
         }
         const author = clean(d.author, MAX_NAME), body = clean(d.body, MAX_ANN);
         if (!author) return json(req, { error: 'Please add your name' }, 400);
