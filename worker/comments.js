@@ -360,6 +360,22 @@ export default {
         return json(req, { ok: true, ...r });
       }
 
+      // Reminder pop-up (e.g. "Payment to Matt $10") shown after the result pop-up. Edited on the admin page.
+      if (req.method === 'GET' && url.pathname === '/reminder') {
+        const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'reminder'").first();
+        return json(req, row ? JSON.parse(row.value) : { show: false });
+      }
+      if (req.method === 'POST' && url.pathname === '/reminder') {
+        const d = await req.json().catch(() => ({}));
+        const gate = await adminGate(req, env, d.code);
+        if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
+        if (gate !== 'ok') return json(req, { error: 'That code is not right' }, 403);
+        const r = { show: !!d.show, title: clean(d.title, 40), big: clean(d.big, 14), note: clean(d.note, 160) };
+        if (r.show && !r.title) return json(req, { error: 'Add a heading for the reminder' }, 400);
+        await env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('reminder', ?)").bind(JSON.stringify(r)).run();
+        return json(req, { ok: true, reminder: r });
+      }
+
       if (url.pathname === '/') return json(req, { ok: true, service: 'atsoc-comments' });
       return json(req, { error: 'Not found' }, 404);
     } catch (e) {

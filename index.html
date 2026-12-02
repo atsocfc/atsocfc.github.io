@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.8">
+<meta name="app-version" content="2026-12-02.9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -663,8 +663,17 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
       pop.appendChild(cf);
     }
   }
-  // Payment reminder shown right after the result pop-up is closed. Edit here to change it.
-  var PAYMENT = { show: true, to: 'Matt', amount: '$10', note: 'Thank you!' };
+  // Reminder shown right after the result pop-up is closed (e.g. "Payment to Matt $10").
+  // Set on the admin page; the last version is kept on the phone in case it's offline.
+  var PAYMENT = { show: true, title: 'Payment to Matt', big: '$10', note: 'Thank you!' };
+  try { var savedRem = JSON.parse(localStorage.getItem('atsoc-reminder') || 'null'); if(savedRem) PAYMENT = savedRem; } catch(e){}
+  function loadReminder(){
+    fetch('https://atsoc-comments.aljaid-bahtiar.workers.dev/reminder', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(!d || typeof d.show !== 'boolean') return;
+      PAYMENT = d; try { localStorage.setItem('atsoc-reminder', JSON.stringify(d)); } catch(e){}
+    }).catch(function(){});
+  }
+  loadReminder();
   var popKind = null;
   function showPopup(kind){
     kind = kind || whichPopup();
@@ -699,12 +708,15 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
       c = { btn: 'Got it' };
       $('pop-card').className = 'pop-card P';
       $('pop-kick').textContent = 'Reminder';
-      $('pop-title').textContent = 'Payment to ' + PAYMENT.to;
+      $('pop-title').textContent = PAYMENT.title || 'Reminder';
+      $('pop-title').style.fontSize = (PAYMENT.title || '').length > 16 ? '32px' : '';
+      $('pop-n').style.fontSize = (PAYMENT.big || '').length > 6 ? '44px' : '';
       $('pop-us').textContent = ''; $('pop-them').textContent = '';
-      $('pop-n').textContent = PAYMENT.amount;
-      $('pop-msg').textContent = PAYMENT.note;
+      $('pop-n').textContent = PAYMENT.big || '';
+      $('pop-msg').textContent = PAYMENT.note || '';
       confetti(false);
     } else return;
+    if(kind !== 'pay'){ $('pop-title').style.fontSize = ''; $('pop-n').style.fontSize = ''; }
     popKind = kind;
     $('pop-meta').textContent = meta.join(' · ');
     $('pop-btn').textContent = c.btn;
@@ -1005,7 +1017,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
 
   function closePop(){
     $('pop').classList.remove('on');
-    if(popKind === 'result' && PAYMENT.show){ popKind = null; setTimeout(function(){ showPopup('pay'); }, 250); }
+    if(popKind === 'result' && PAYMENT.show && PAYMENT.title){ popKind = null; setTimeout(function(){ showPopup('pay'); }, 250); }
     else popKind = null;
   }
   $('pop-btn').addEventListener('click', closePop);
