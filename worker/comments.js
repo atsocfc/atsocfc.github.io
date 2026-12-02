@@ -251,9 +251,13 @@ export default {
       if (req.method === 'POST' && url.pathname === '/rsvp') {
         const d = await req.json().catch(() => ({}));
         const id = parseInt(d.id, 10);
-        if (!id || !DEVICE.test(String(d.device || '')) || !ANSWERS.includes(d.answer)) return json(req, { error: 'Bad request' }, 400);
+        if (!id || !DEVICE.test(String(d.device || '')) || !(ANSWERS.includes(d.answer) || d.answer === 'none')) return json(req, { error: 'Bad request' }, 400);
         const ann = await annRow(env, id);
         if (!ann || !ann.rsvp) return json(req, { error: 'This announcement does not take replies' }, 400);
+        if (d.answer === 'none') { // tapped their answer again: clear it
+          await env.DB.prepare('DELETE FROM rsvps WHERE ann_id = ? AND device = ?').bind(id, d.device).run();
+          return json(req, { ok: true, replies: await rsvpSummary(env, id, d.device) });
+        }
         const name = clean(d.name, MAX_NAME) || await nameForDevice(env, d.device);
         if (!name) return json(req, { error: 'Please add your name' }, 400);
         await env.DB.prepare('INSERT OR REPLACE INTO rsvps (ann_id, device, name, answer) VALUES (?, ?, ?, ?)').bind(id, d.device, name, d.answer).run();

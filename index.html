@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.9">
+<meta name="app-version" content="2026-12-02.10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -306,6 +306,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
 .ann-pill em{font-style:normal;color:var(--y);font-weight:700;flex:none}
 .rsvp{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .rsvp-q{font:700 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.rsvp-hint{text-transform:none;letter-spacing:0;font:500 12px Inter,sans-serif;color:var(--muted)}
 .rsvp-name{width:100%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:10px 12px;font:16px Inter,sans-serif;margin-bottom:8px}
 .rsvp-name:focus{outline:2px solid var(--y);border-color:transparent}
 .rsvp-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1065,7 +1066,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
       var out = '<div class="ann" role="status"><div class="ann-h"><span>' + ic('mega') + 'Announcement</span><button type="button" class="ann-x" data-hide="'+a.id+'" aria-label="Close this announcement">×</button></div><div class="ann-b">'+esc(a.body)+'</div><div class="ann-m"><span>'+esc(a.author || '')+' · '+esc(ago(a.created_at))+'</span>'+views+'</div>';
       if(a.rsvp){
         var r = a.replies || {yes:[], maybe:[], no:[], mine:null}, line = repliesLine(r);
-        out += '<div class="rsvp" data-ann="'+a.id+'"><div class="rsvp-q">' + (r.mine ? 'Your answer' : 'Are you coming?') + '</div>'
+        out += '<div class="rsvp" data-ann="'+a.id+'"><div class="rsvp-q">' + (r.mine ? 'Your answer <span class="rsvp-hint">· tap again to clear</span>' : 'Are you coming?') + '</div>'
           + (myName() ? '' : '<input class="rsvp-name" maxlength="30" placeholder="Your name" aria-label="Your name">')
           + '<div class="rsvp-btns">'
           + [['yes', 'Going'], ['maybe', 'Maybe'], ['no', "Can't"]].map(function(b){
@@ -1105,14 +1106,15 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
   function answer(btn){
     var box = btn.closest('.rsvp'), id = +box.dataset.ann, err = box.querySelector('.rsvp-err'), inp = box.querySelector('.rsvp-name');
     var name = inp ? inp.value.trim() : myName();
-    if(!name){ err.textContent = 'Type your name first, so the team knows who\'s coming.'; inp.focus(); return; }
-    saveName(name);
+    var ans = btn.classList.contains('on') ? 'none' : btn.dataset.rsvp; // tap your answer again to clear it
+    if(!name && ans !== 'none'){ err.textContent = 'Type your name first, so the team knows who\'s coming.'; inp.focus(); return; }
+    if(name) saveName(name);
     box.querySelectorAll('[data-rsvp]').forEach(function(b){ b.disabled = true; });
-    api('/rsvp', {id: id, device: DEVICE, name: name, answer: btn.dataset.rsvp}).then(function(d){
+    api('/rsvp', {id: id, device: DEVICE, name: name, answer: ans}).then(function(d){
       if(d.error){ err.textContent = d.error; box.querySelectorAll('[data-rsvp]').forEach(function(b){ b.disabled = false; }); return; }
       ANN.forEach(function(a){ if(a.id === id) a.replies = d.replies; });
       drawAnn(); drawNotify();
-      toast(btn.dataset.rsvp === 'yes' ? "See you there ✅" : btn.dataset.rsvp === 'no' ? 'Thanks for letting us know' : 'Noted 🤔');
+      toast(ans === 'none' ? 'Answer cleared' : ans === 'yes' ? "See you there ✅" : ans === 'no' ? 'Thanks for letting us know' : 'Noted 🤔');
     }).catch(function(){ err.textContent = 'No connection. Try again.'; box.querySelectorAll('[data-rsvp]').forEach(function(b){ b.disabled = false; }); });
   }
   function openAllAnn(){
