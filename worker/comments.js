@@ -360,14 +360,16 @@ export default {
       if (req.method === 'GET' && url.pathname === '/photos') {
         const rows = (await env.DB.prepare('SELECT id, w, h, author, created_at, kind, dur FROM photos WHERE hidden = 0 ORDER BY id DESC').all()).results || [];
         const hid = (await env.DB.prepare('SELECT item FROM photo_hidden').all()).results || [];
+        const caps = (await env.DB.prepare('SELECT item, text FROM captions').all()).results || [];
         const base = url.origin;
         return json(req, {
           photos: rows.map(r => ({ id: 'u' + r.id, src: `${base}/photo/${r.id}/full`, thumb: `${base}/photo/${r.id}/thumb`, w: r.w, h: r.h, author: r.author, date: r.created_at,
             ...(r.kind === 'video' ? { kind: 'video', video: `${base}/video/${r.id}`, dur: r.dur } : {}) })),
-          hidden: hid.map(x => x.item)
+          hidden: hid.map(x => x.item),
+          captions: Object.fromEntries(caps.map(x => [x.item, x.text]))
         });
       }
-      if (req.method === 'POST' && ['/photos/upload', '/photos/delete', '/photos/notify', '/videos/poster'].includes(url.pathname)) {
+      if (req.method === 'POST' && ['/photos/upload', '/photos/delete', '/photos/notify', '/videos/poster', '/photos/caption'].includes(url.pathname)) {
         const multipart = (req.headers.get('Content-Type') || '').startsWith('multipart/form-data');
         const form = multipart ? await req.formData() : null;
         const d = multipart ? {} : await req.json().catch(() => ({}));
@@ -399,6 +401,14 @@ export default {
           await env.PHOTOS.put(`photo/${id}/thumb`, await thumb.arrayBuffer());
           await env.DB.prepare('UPDATE photos SET hidden = 0 WHERE id = ?').bind(id).run();
           return json(req, { ok: true, id: 'u' + id });
+        }
+        // Description for a photo or video (any gallery item). Empty text removes it.
+        if (url.pathname === '/photos/caption') {
+          const item = String(d.item || ''), text = clean(d.text, 300);
+          if (!ITEM.test(item) || !item.startsWith('photo:')) return json(req, { error: 'Bad request' }, 400);
+          if (text) await env.DB.prepare('INSERT OR REPLACE INTO captions (item, text) VALUES (?, ?)').bind(item, text).run();
+          else await env.DB.prepare('DELETE FROM captions WHERE item = ?').bind(item).run();
+          return json(req, { ok: true, text });
         }
         if (url.pathname === '/photos/delete') {
           const item = String(d.item || '');
