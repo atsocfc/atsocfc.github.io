@@ -6,6 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
+<meta name="app-version" content="2026-12-02.5">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-192.png">
 <link rel="apple-touch-icon" href="icon-admin-192.png">
@@ -302,6 +303,19 @@ textarea{min-height:120px}
       loadPhotos();
     });
   });
+
+  // New version of this page? Reload once (home-screen apps otherwise keep showing the old one).
+  var APP_V = (document.querySelector('meta[name="app-version"]') || {}).content;
+  function checkVersion(){
+    fetch('admin.html?v=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+      var m = t.match(/name="app-version" content="([^"]+)"/);
+      if(!m || !APP_V || m[1] === APP_V) return;
+      try { if(sessionStorage.getItem('adminReloadedFor') === m[1]) return; sessionStorage.setItem('adminReloadedFor', m[1]); } catch(e){}
+      fetch('admin.html', {cache: 'reload'}).catch(function(){}).then(function(){ location.reload(); });
+    }).catch(function(){});
+  }
+  checkVersion();
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkVersion(); });
 
   // Keep the numbers fresh while the page is open, and when coming back to it.
   setInterval(function(){ if(code && !$('main').classList.contains('hidden') && !document.hidden) loadList(); }, 30000);
