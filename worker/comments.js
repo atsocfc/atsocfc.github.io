@@ -223,6 +223,15 @@ export default {
         const device = DEVICE.test(url.searchParams.get('device') || '') ? url.searchParams.get('device') : null;
         const rows = (await env.DB.prepare("SELECT id, kind, title, body, author, created_at, rsvp FROM announcements WHERE hidden = 0 AND created_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days') ORDER BY id DESC LIMIT 10").all()).results || [];
         for (const r of rows) if (r.rsvp) r.replies = await rsvpSummary(env, r.id, device);
+        // Views = different phones that opened or saw it in the app (or answered it).
+        if (rows.length) {
+          const ids = rows.map(r => r.id), qs = ids.map(() => '?').join(',');
+          const v = (await env.DB.prepare(`SELECT ann_id, COUNT(DISTINCT device) AS n FROM (
+              SELECT ann_id, device FROM ann_events WHERE kind IN ('opened', 'seen') AND ann_id IN (${qs})
+              UNION SELECT ann_id, device FROM rsvps WHERE ann_id IN (${qs})) GROUP BY ann_id`).bind(...ids, ...ids).all()).results || [];
+          const views = {}; for (const x of v) views[x.ann_id] = x.n;
+          for (const r of rows) r.views = views[r.id] || 0;
+        }
         return json(req, { items: rows });
       }
 
