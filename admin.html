@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.5">
+<meta name="app-version" content="2026-12-02.6">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-192.png">
 <link rel="apple-touch-icon" href="icon-admin-192.png">
@@ -40,17 +40,23 @@ textarea{min-height:120px}
 .lnk{border:0;background:none;color:var(--muted);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 4px}
 .item{background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
 .item>div{flex:1;min-width:0}
-.item b{display:block;font-size:14px}
+.item b{display:flex;align-items:center;gap:6px;font-size:14px}
+.item b .ic{width:16px;height:16px}
 .item p{font-size:14px;white-space:pre-wrap;word-wrap:break-word;margin:2px 0}
 .item span{font-size:12px;color:var(--muted)}
-.item button{border:1px solid var(--line);background:none;color:var(--muted);border-radius:8px;font:600 12px Inter,sans-serif;padding:8px 10px;min-height:36px;cursor:pointer;flex:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.item>button{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(255,107,107,.12);color:#FF8A8A;border-radius:999px;font:700 12px Inter,sans-serif;padding:8px 12px 8px 10px;min-height:36px;cursor:pointer;flex:none}
+.item>button .ic{width:15px;height:15px}
+.item>button:active{transform:scale(.95)}
 .empty{color:var(--muted);text-align:center;padding:16px}
 .chk{display:flex;align-items:center;gap:10px;background:var(--dark);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-size:15px;color:var(--light);margin:0}
 .chk input{width:22px;height:22px;accent-color:var(--y);flex:none;margin:0}
 .chk small{display:block;color:var(--muted);font-size:12px}
 .stats{margin-top:8px;font-size:13px;color:var(--light)}
 .stats .sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.stats .pill{background:var(--dark);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.stats .pill{display:inline-flex;align-items:center;gap:5px;background:var(--dark);border-radius:999px;padding:5px 10px 5px 8px;font-size:12px;font-weight:700;color:var(--light)}
+.stats .pill .ic{width:15px;height:15px}
+.names .ic{width:15px;height:15px;display:inline-block;vertical-align:-3px;margin-right:4px}
 .item .det{border:0;min-height:32px;padding:6px 0;border-radius:0}
 .det{border:0;background:none;color:var(--light);font:600 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0;min-height:32px}
 .names{font-size:13px;line-height:1.6;color:var(--muted);margin-top:4px}
@@ -61,7 +67,10 @@ textarea{min-height:120px}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pcell{position:relative;border-radius:10px;overflow:hidden;background:var(--panel);aspect-ratio:1}
 .pcell img{width:100%;height:100%;object-fit:cover;display:block}
-.pcell button{position:absolute;right:5px;bottom:5px;border:0;background:rgba(15,27,45,.9);color:#FF9A9A;border-radius:8px;font:700 12px Inter,sans-serif;padding:6px 10px;min-height:32px;cursor:pointer}
+.pcell button{position:absolute;right:6px;top:6px;width:38px;height:38px;border:0;background:rgba(10,18,30,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#FF8A8A;border-radius:50%;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.pcell button .ic{width:18px;height:18px}
+.pcell button:active{transform:scale(.92)}
+.upl .ic{width:22px;height:22px;stroke-width:2.2}
 .pcell button:disabled{opacity:.6}
 .tip{font-size:12px;color:var(--muted);margin:14px 4px 0;line-height:1.55}
 .tip a{color:var(--muted)}
@@ -102,7 +111,7 @@ textarea{min-height:120px}
   <div class="card">
     <form id="photo-form" onsubmit="return false">
       <label class="chk"><input type="checkbox" id="pnotify"><span>Let the team know<small>Sends a notification when the upload finishes</small></span></label>
-      <label class="upl" id="upl"><input type="file" id="pfile" accept="image/*" multiple>📷 Upload photos</label>
+      <label class="upl" id="upl"><input type="file" id="pfile" accept="image/*" multiple><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Upload photos</label>
       <div class="msg" id="pmsg" role="status"></div>
     </form>
   </div>
@@ -185,14 +194,25 @@ textarea{min-height:120px}
   });
 
   var openDet = {};
-  function names(t, l){ return l && l.length ? '<div><b>' + t + ' (' + l.length + '):</b> ' + l.map(esc).join(', ') + '</div>' : ''; }
+  var IP = {
+    send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    yes: '<circle cx="12" cy="12" r="9.5"/><path d="M7.8 12.4l2.8 2.8 5.6-5.8"/>',
+    maybe: '<circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.8 2.5c-.7.3-1.2 1-1.2 1.7v.5"/><path d="M12 17.2h.01"/>',
+    no: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    wait: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/>',
+    mega: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.2A2 2 0 0 0 8.5 21h7a2 2 0 0 0 2-1.8l1-12.2M9 7V4.5h6V7"/>'
+  };
+  function ic(n, col){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"' + (col ? ' style="color:' + col + '"' : '') + '>' + IP[n] + '</svg>'; }
+  function names(n, col, t, l){ return l && l.length ? '<div>' + ic(n, col) + '<b>' + t + ' (' + l.length + '):</b> ' + l.map(esc).join(', ') + '</div>' : ''; }
   function statsHtml(a, st){
     if(!st) return '';
-    var pills = '<span class="pill">📨 Delivered ' + st.received + (st.sent > st.received ? ' of ' + st.sent : '') + '</span><span class="pill">👀 Read ' + st.read + '</span>';
+    var pills = '<span class="pill" title="Delivered">' + ic('send', '#7CC4FF') + 'Delivered ' + st.received + (st.sent > st.received ? ' of ' + st.sent : '') + '</span><span class="pill" title="Read">' + ic('eye', '#F5C518') + 'Read ' + st.read + '</span>';
     var r = st.rsvp;
-    if(r) pills += '<span class="pill">✅ ' + r.yes.length + '</span><span class="pill">🤔 ' + r.maybe.length + '</span><span class="pill">❌ ' + r.no.length + '</span>';
-    var det = (r ? names("✅ Coming", r.yes) + names('🤔 Maybe', r.maybe) + names("❌ Can't make it", r.no) : '')
-      + names('👀 Read', st.readBy) + names(r ? 'No answer yet' : 'Not read yet', st.notRead);
+    if(r) pills += '<span class="pill" title="Going">' + ic('yes', '#4ADE80') + r.yes.length + '</span><span class="pill" title="Maybe">' + ic('maybe', '#F5C518') + r.maybe.length + '</span><span class="pill" title="Can\'t make it">' + ic('no', '#FF6B6B') + r.no.length + '</span>';
+    var det = (r ? names('yes', '#4ADE80', 'Going', r.yes) + names('maybe', '#F5C518', 'Maybe', r.maybe) + names('no', '#FF6B6B', "Can't make it", r.no) : '')
+      + names('eye', '#F5C518', 'Read', st.readBy) + names('wait', '#A9B3C1', r ? 'No answer yet' : 'Not read yet', st.notRead);
     return '<div class="stats"><div class="sl">' + pills + '</div>'
       + (det ? '<button type="button" class="det" data-det="' + a.id + '" aria-expanded="' + (openDet[a.id] ? 'true' : 'false') + '">' + (openDet[a.id] ? 'Hide names' : 'Show names') + '</button><div class="names"' + (openDet[a.id] ? '' : ' hidden') + '>' + det + '</div>' : '')
       + '</div>';
@@ -200,9 +220,9 @@ textarea{min-height:120px}
   var lastItems = [], lastStats = {};
   function drawList(){
     $('list').innerHTML = lastItems.length ? lastItems.map(function(a){
-      return '<div class="item"><div><b>' + esc(a.kind === 'team' ? '📣 ' + (a.author || 'Team') + (a.rsvp ? " · Who's coming?" : '') : a.title) + '</b><p>' + esc(a.body) + '</p><span>' + esc(ago(a.created_at)) + '</span>'
+      return '<div class="item"><div><b>' + (a.kind === 'team' ? ic('mega', '#F5C518') : '') + esc(a.kind === 'team' ? (a.author || 'Team') + (a.rsvp ? " · Who's coming?" : '') : a.title) + '</b><p>' + esc(a.body) + '</p><span>' + esc(ago(a.created_at)) + '</span>'
         + statsHtml(a, lastStats[a.id]) + '</div>'
-        + '<button type="button" data-id="' + a.id + '">Remove</button></div>';
+        + '<button type="button" data-id="' + a.id + '">' + ic('trash') + 'Remove</button></div>';
     }).join('') : '<div class="empty">Nothing in the last 30 days.</div>';
   }
   function loadList(){
@@ -232,19 +252,19 @@ textarea{min-height:120px}
       var list = (u.photos || []).concat(a[0].photos || []).filter(function(p){ return hid.indexOf(photoId(p)) < 0; });
       $('pcount').textContent = list.length + ' photo' + (list.length === 1 ? '' : 's');
       $('pgrid').innerHTML = list.length ? list.map(function(p){
-        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy"><button type="button" data-del="' + esc(photoId(p)) + '">Delete</button></div>';
+        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy"><button type="button" data-del="' + esc(photoId(p)) + '" aria-label="Delete photo" title="Delete photo">' + ic('trash') + '</button></div>';
       }).join('') : '<div class="empty" style="grid-column:1/-1">No photos yet.</div>';
     });
   }
   $('pgrid').addEventListener('click', function(e){
     var b = e.target.closest('[data-del]'); if(!b) return;
     if(!confirm('Delete this photo from the app? Its likes and comments go too.')) return;
-    b.disabled = true; b.textContent = 'Deleting…';
+    b.disabled = true; b.style.opacity = '.5';
     api('/photos/delete', {code: code, item: b.dataset.del}).then(function(d){
-      if(d.error){ alert(d.error); b.disabled = false; b.textContent = 'Delete'; return; }
+      if(d.error){ alert(d.error); b.disabled = false; b.style.opacity = ''; return; }
       b.closest('.pcell').remove();
       var n = document.querySelectorAll('.pcell').length; $('pcount').textContent = n + ' photo' + (n === 1 ? '' : 's');
-    }).catch(function(){ alert('No connection. Try again.'); b.disabled = false; b.textContent = 'Delete'; });
+    }).catch(function(){ alert('No connection. Try again.'); b.disabled = false; b.style.opacity = ''; });
   });
   function loadImage(file){
     return new Promise(function(res, rej){
