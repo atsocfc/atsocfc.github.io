@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.6">
+<meta name="app-version" content="2026-12-02.7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -22,8 +22,8 @@ html{background:var(--dark)}
 body{font-family:Inter,system-ui,sans-serif;color:var(--light);background:var(--dark);min-height:100vh;-webkit-font-smoothing:antialiased;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .cond{font-family:"Barlow Condensed",Inter,sans-serif;text-transform:uppercase;letter-spacing:.01em}
 header{padding:calc(18px + env(safe-area-inset-top)) 20px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:12px}
-.crest{width:44px;height:44px;border-radius:12px;background:var(--y);color:var(--dark);display:grid;place-items:center;font:800 26px "Barlow Condensed",sans-serif}
+.brand{display:flex;align-items:center;gap:10px}
+.crest{width:38px;height:44px;flex:none;display:block;filter:drop-shadow(0 3px 8px rgba(245,197,24,.18))}
 .brand h1{font:800 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
 .brand p{font-size:12px;color:var(--muted);margin-top:3px}
 .pos{text-align:right}
@@ -335,7 +335,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
 <body>
 <header>
   <div class="brand">
-    <div class="crest">A</div>
+    <svg class="crest" viewBox="0 0 120 140" role="img" aria-label="ATSOC F.C. crest"><path d="M8 8H112V70Q112 114 60 134Q8 114 8 70Z" fill="#0F1B2D" stroke="#F5C518" stroke-width="6" stroke-linejoin="round"/><path d="M8 8H112V34H8Z" fill="#F5C518"/><path d="M28 78Q28 46 60 46Q92 46 92 78Z" fill="#F5C518"/><circle cx="46" cy="61" r="4.6" fill="#0F1B2D"/><circle cx="64" cy="55" r="3.6" fill="#0F1B2D"/><circle cx="77" cy="66" r="4" fill="#0F1B2D"/><path d="M51 81H69V101Q60 106 51 101Z" fill="#F5C518"/><path d="M37 113Q60 105 83 113" stroke="#F5C518" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
     <div><h1 id="teamName">ATSOC FC</h1><p id="league">Loading…</p></div>
   </div>
   <div class="hdr-r"><div class="pos" id="pos"></div><button class="refresh" id="refresh" type="button" aria-label="Refresh scores" title="Refresh scores"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div>
