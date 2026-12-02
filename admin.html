@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.11">
+<meta name="app-version" content="2026-12-02.12">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
@@ -86,6 +86,11 @@ textarea{min-height:120px}
 .upl{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--y);color:var(--dark);font:800 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;border-radius:12px;padding:13px 22px;min-height:48px;cursor:pointer;text-align:center}
 .upl input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .upl.busy{opacity:.6;pointer-events:none}
+.upl2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.upl.alt{background:var(--panel2,#233651);color:var(--light)}
+.pcell .vb{position:absolute;left:6px;top:6px;right:auto;bottom:auto;line-height:1;display:inline-flex;align-items:center;gap:4px;background:rgba(10,18,30,.78);color:#fff;border-radius:999px;padding:4px 8px 4px 6px;font:700 11px Inter,sans-serif}
+.pcell .vb .ic{width:14px;height:14px}
+.vnote{font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;margin:0;color:var(--light);font-size:15px}
 .switch small{display:block;color:var(--muted);font-size:12px}
 .switch input{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
@@ -177,7 +182,9 @@ textarea{min-height:120px}
   <div class="tab hidden" id="tab-pho">
     <div class="card">
       <form id="photo-form" onsubmit="return false">
-        <label class="upl" id="upl"><input type="file" id="pfile" accept="image/*" multiple><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Upload photos</label>
+        <div class="upl2"><label class="upl" id="upl"><input type="file" id="pfile" accept="image/*" multiple><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Photos</label>
+        <label class="upl alt" id="uplv"><input type="file" id="vfile" accept="video/*"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg>Video</label></div>
+        <div class="vnote">Videos: up to 25 MB, about 20–30 seconds filmed in 1080p.</div>
         <label class="chk-inline" style="justify-content:center"><input type="checkbox" id="pnotify"><span>Notify the team when done</span></label>
         <div class="msg" id="pmsg" role="status"></div>
       </form>
@@ -391,21 +398,21 @@ textarea{min-height:120px}
     ]).then(function(a){
       var u = a[1] || {}, hid = u.hidden || [];
       var list = (u.photos || []).concat(a[0].photos || []).filter(function(p){ return hid.indexOf(photoId(p)) < 0; });
-      $('pcount').textContent = list.length + ' photo' + (list.length === 1 ? '' : 's');
+      $('pcount').textContent = list.length + ' post' + (list.length === 1 ? '' : 's');
       $('pgrid').innerHTML = list.length ? list.map(function(p){
         var wh = photoWhen(p);
-        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy">' + (wh ? '<span>' + esc(wh) + '</span>' : '') + '<button type="button" data-del="' + esc(photoId(p)) + '" aria-label="Delete photo" title="Delete photo">' + ic('trash') + '</button></div>';
+        return '<div class="pcell"><img src="' + esc(p.thumb) + '" alt="" loading="lazy">' + (p.kind === 'video' ? '<span class="vb">' + VID + (p.dur ? mmss(p.dur) : 'Video') + '</span>' : '') + (wh ? '<span>' + esc(wh) + '</span>' : '') + '<button type="button" data-del="' + esc(photoId(p)) + '" aria-label="Delete photo" title="Delete photo">' + ic('trash') + '</button></div>';
       }).join('') : '<div class="empty" style="grid-column:1/-1">No photos yet.</div>';
     });
   }
   $('pgrid').addEventListener('click', function(e){
     var b = e.target.closest('[data-del]'); if(!b) return;
-    if(!confirm('Delete this photo from the app? Its likes and comments go too.')) return;
+    if(!confirm('Delete this from the app? Its likes and comments go too.')) return;
     b.disabled = true; b.style.opacity = '.5';
     api('/photos/delete', {code: code, item: b.dataset.del}).then(function(d){
       if(d.error){ alert(d.error); b.disabled = false; b.style.opacity = ''; return; }
       b.closest('.pcell').remove();
-      var n = document.querySelectorAll('.pcell').length; $('pcount').textContent = n + ' photo' + (n === 1 ? '' : 's');
+      var n = document.querySelectorAll('.pcell').length; $('pcount').textContent = n + ' post' + (n === 1 ? '' : 's');
     }).catch(function(){ alert('No connection. Try again.'); b.disabled = false; b.style.opacity = ''; });
   });
   function loadImage(file){
@@ -435,6 +442,86 @@ textarea{min-height:120px}
       });
     });
   }
+  // ---- Videos ----
+  var VID = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg>';
+  function mmss(t){ t = Math.round(t || 0); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+  var MAXV = 25 * 1024 * 1024;
+  function videoType(file){
+    var t = (file.type || '').toLowerCase(), ext = (file.name.split('.').pop() || '').toLowerCase();
+    if(/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(t)) return t;
+    return {mov: 'video/quicktime', mp4: 'video/mp4', m4v: 'video/x-m4v', webm: 'video/webm', '3gp': 'video/3gpp'}[ext] || '';
+  }
+  // A poster frame and a 480px square thumbnail, taken from the video on the phone.
+  function videoPoster(file){
+    return new Promise(function(res){
+      var u = URL.createObjectURL(file), v = document.createElement('video'), done = false;
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+      function draw(){
+        if(done) return; done = true; clearTimeout(to);
+        try { v.pause(); } catch(e){}
+        var w = v.videoWidth, h = v.videoHeight, dur = isFinite(v.duration) ? v.duration : 0;
+        if(!w || !h){ URL.revokeObjectURL(u); res(fallback(dur)); return; }
+        var k = Math.min(1, 1080 / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        var t = document.createElement('canvas'), side = Math.min(w, h); t.width = t.height = 480;
+        t.getContext('2d').drawImage(v, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 480, 480);
+        URL.revokeObjectURL(u);
+        toBlob(c, 0.82).then(function(full){ toBlob(t, 0.78).then(function(th){ res({full: full, thumb: th, w: c.width, h: c.height, dur: dur}); }); });
+      }
+      function fallback(dur){ // couldn't read a frame: plain dark poster
+        var c = document.createElement('canvas'); c.width = c.height = 480; var g = c.getContext('2d');
+        g.fillStyle = '#1A2A41'; g.fillRect(0, 0, 480, 480); g.fillStyle = '#F5C518'; g.beginPath(); g.moveTo(200, 170); g.lineTo(310, 240); g.lineTo(200, 310); g.closePath(); g.fill();
+        return {canvas: c, dur: dur};
+      }
+      var to = setTimeout(draw, 8000);
+      v.addEventListener('loadeddata', function(){ var p = v.play(); if(p && p.catch) p.catch(function(){ try { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); } catch(e){} }); });
+      v.addEventListener('timeupdate', function(){ if(v.currentTime >= Math.min(0.4, (v.duration || 1) / 3)) draw(); });
+      v.addEventListener('seeked', draw);
+      v.addEventListener('error', function(){ if(!done){ done = true; clearTimeout(to); URL.revokeObjectURL(u); res(fallback(0)); } });
+      v.src = u; v.load();
+    }).then(function(x){
+      if(x.canvas) return toBlob(x.canvas, 0.8).then(function(b){ return {full: b, thumb: b, w: 1080, h: 1080, dur: x.dur}; });
+      return x;
+    });
+  }
+  function sendVideo(file, type, meta, onProgress){
+    return new Promise(function(res, rej){
+      var q = 'w=' + meta.w + '&h=' + meta.h + '&dur=' + (meta.dur || 0).toFixed(1) + '&author=' + encodeURIComponent($('name').value.trim() || ls('atsoc-name') || '');
+      var x = new XMLHttpRequest();
+      x.open('POST', API + '/videos/upload?' + q);
+      x.setRequestHeader('X-Admin-Code', code); x.setRequestHeader('Content-Type', type);
+      x.upload.onprogress = function(e){ if(e.lengthComputable) onProgress(e.loaded / e.total); };
+      x.onload = function(){ var d = {}; try { d = JSON.parse(x.responseText); } catch(e){} if(d.error || x.status >= 400) rej(new Error(d.error || 'Upload failed')); else res(d); };
+      x.onerror = function(){ rej(new Error('No connection. Try again.')); };
+      x.send(file);
+    });
+  }
+  $('vfile').addEventListener('change', function(){
+    var file = this.files && this.files[0], input = this, m = $('pmsg');
+    if(!file) return;
+    var type = videoType(file);
+    m.className = 'msg err';
+    if(!type){ m.textContent = 'That file type can\'t be uploaded. Use an MP4 or MOV video.'; input.value = ''; return; }
+    if(file.size > MAXV){ m.textContent = 'This video is ' + (file.size / 1048576).toFixed(0) + ' MB. The limit is 25 MB: trim it in Photos (Edit) or film in 1080p instead of 4K.'; input.value = ''; return; }
+    $('upl').classList.add('busy'); $('uplv').classList.add('busy'); m.className = 'msg'; m.textContent = 'Preparing video…';
+    var meta;
+    videoPoster(file).then(function(pv){
+      meta = pv;
+      return sendVideo(file, type, pv, function(f){ m.textContent = 'Uploading video… ' + Math.round(f * 100) + '%'; });
+    }).then(function(d){
+      m.textContent = 'Finishing…';
+      var f = new FormData(); f.append('code', code); f.append('id', d.id); f.append('full', meta.full, 'poster.jpg'); f.append('thumb', meta.thumb, 'thumb.jpg');
+      return fetch(API + '/videos/poster', {method: 'POST', body: f}).then(function(r){ return r.json(); }).then(function(x){ if(x.error) throw new Error(x.error); });
+    }).then(function(){
+      if($('pnotify').checked) api('/photos/notify', {code: code, count: 1, kind: 'video', author: $('name').value.trim() || ls('atsoc-name') || ''}).catch(function(){});
+      m.className = 'msg ok'; m.textContent = 'Video uploaded ✓' + (meta && meta.dur ? ' (' + mmss(meta.dur) + ')' : '');
+      $('pnotify').checked = false; loadPhotos();
+    }).catch(function(e){
+      m.className = 'msg err'; m.textContent = e.message || 'Upload failed. Try again.';
+      if(/code/.test(e.message || '')) ls('atsoc-admin', null);
+    }).then(function(){ input.value = ''; $('upl').classList.remove('busy'); $('uplv').classList.remove('busy'); });
+  });
+
   function uploadOne(file){
     return prepare(file).then(function(x){
       var f = new FormData();

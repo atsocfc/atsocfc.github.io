@@ -17,7 +17,7 @@ function corsHeaders(req) {
   return {
     'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0],
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Code',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin'
   };
@@ -316,16 +316,58 @@ export default {
         if (!img) return new Response('Not found', { status: 404, headers: { 'Access-Control-Allow-Origin': '*' } });
         return new Response(img, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' } });
       }
+      // Short videos: the file is in KV at video/<id>; poster + thumbnail images at photo/<id>/full|thumb.
+      // Phones (iPhone especially) ask for videos in pieces ("Range" requests), so serve the asked-for bytes.
+      const vm = url.pathname.match(/^\/video\/(\d+)$/);
+      if ((req.method === 'GET' || req.method === 'HEAD') && vm) {
+        const got = await env.PHOTOS.getWithMetadata(`video/${vm[1]}`, { type: 'arrayBuffer', cacheTtl: 86400 });
+        const buf = got && got.value;
+        const vh = { 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*',
+          'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length', 'Content-Type': (got && got.metadata && got.metadata.type) || 'video/mp4' };
+        if (!buf) return new Response('Not found', { status: 404, headers: { 'Access-Control-Allow-Origin': '*' } });
+        const size = buf.byteLength, rg = (req.headers.get('Range') || '').match(/^bytes=(\d*)-(\d*)$/);
+        if (rg && (rg[1] || rg[2])) {
+          let start, end;
+          if (rg[1] === '') { start = Math.max(0, size - parseInt(rg[2], 10)); end = size - 1; }
+          else { start = parseInt(rg[1], 10); end = rg[2] ? Math.min(parseInt(rg[2], 10), size - 1) : size - 1; }
+          if (start >= size || start > end) return new Response(null, { status: 416, headers: { ...vh, 'Content-Range': `bytes */${size}` } });
+          return new Response(req.method === 'HEAD' ? null : new Uint8Array(buf, start, end - start + 1),
+            { status: 206, headers: { ...vh, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) } });
+        }
+        return new Response(req.method === 'HEAD' ? null : buf, { headers: { ...vh, 'Content-Length': String(size) } });
+      }
+      // Upload step 1 (admin): the video file itself as the request body, streamed straight into storage.
+      if (req.method === 'POST' && url.pathname === '/videos/upload') {
+        const gate = await adminGate(req, env, req.headers.get('X-Admin-Code'));
+        if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
+        if (gate !== 'ok') return json(req, { error: 'That code is not right' }, 403);
+        const type = (req.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        const len = parseInt(req.headers.get('Content-Length') || '0', 10);
+        if (!/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(type)) return json(req, { error: 'Only MP4, MOV or WebM videos can be uploaded' }, 400);
+        if (!len) return json(req, { error: 'No video received' }, 400);
+        if (len > 25 * 1024 * 1024) return json(req, { error: 'Video is too big (max 25 MB)' }, 413);
+        const w = parseInt(url.searchParams.get('w'), 10) || 0, h = parseInt(url.searchParams.get('h'), 10) || 0;
+        const dur = Math.round((parseFloat(url.searchParams.get('dur')) || 0) * 10) / 10, author = clean(url.searchParams.get('author'), MAX_NAME) || null;
+        const row = await env.DB.prepare("INSERT INTO photos (w, h, author, hidden, kind, mime, dur, bytes) VALUES (?, ?, ?, 1, 'video', ?, ?, ?) RETURNING id").bind(w, h, author, type, dur, len).first();
+        try {
+          await env.PHOTOS.put(`video/${row.id}`, req.body, { metadata: { type } });
+        } catch (e) {
+          await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(row.id).run();
+          return json(req, { error: 'Upload failed. Try again.' }, 500);
+        }
+        return json(req, { ok: true, id: row.id });
+      }
       if (req.method === 'GET' && url.pathname === '/photos') {
-        const rows = (await env.DB.prepare('SELECT id, w, h, author, created_at FROM photos WHERE hidden = 0 ORDER BY id DESC').all()).results || [];
+        const rows = (await env.DB.prepare('SELECT id, w, h, author, created_at, kind, dur FROM photos WHERE hidden = 0 ORDER BY id DESC').all()).results || [];
         const hid = (await env.DB.prepare('SELECT item FROM photo_hidden').all()).results || [];
         const base = url.origin;
         return json(req, {
-          photos: rows.map(r => ({ id: 'u' + r.id, src: `${base}/photo/${r.id}/full`, thumb: `${base}/photo/${r.id}/thumb`, w: r.w, h: r.h, author: r.author, date: r.created_at })),
+          photos: rows.map(r => ({ id: 'u' + r.id, src: `${base}/photo/${r.id}/full`, thumb: `${base}/photo/${r.id}/thumb`, w: r.w, h: r.h, author: r.author, date: r.created_at,
+            ...(r.kind === 'video' ? { kind: 'video', video: `${base}/video/${r.id}`, dur: r.dur } : {}) })),
           hidden: hid.map(x => x.item)
         });
       }
-      if (req.method === 'POST' && ['/photos/upload', '/photos/delete', '/photos/notify'].includes(url.pathname)) {
+      if (req.method === 'POST' && ['/photos/upload', '/photos/delete', '/photos/notify', '/videos/poster'].includes(url.pathname)) {
         const multipart = (req.headers.get('Content-Type') || '').startsWith('multipart/form-data');
         const form = multipart ? await req.formData() : null;
         const d = multipart ? {} : await req.json().catch(() => ({}));
@@ -347,6 +389,17 @@ export default {
           await env.DB.prepare('UPDATE photos SET hidden = 0 WHERE id = ?').bind(row.id).run();
           return json(req, { ok: true, id: 'u' + row.id });
         }
+        // Upload step 2 (admin): poster + thumbnail made on the phone; this also makes the video visible.
+        if (url.pathname === '/videos/poster') {
+          if (!form) return json(req, { error: 'Bad request' }, 400);
+          const id = parseInt(form.get('id'), 10), full = form.get('full'), thumb = form.get('thumb');
+          const row = id ? await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND kind = 'video'").bind(id).first() : null;
+          if (!row || !full || !thumb || typeof full === 'string' || typeof thumb === 'string' || full.size > 3e6 || thumb.size > 5e5) return json(req, { error: 'Bad request' }, 400);
+          await env.PHOTOS.put(`photo/${id}/full`, await full.arrayBuffer());
+          await env.PHOTOS.put(`photo/${id}/thumb`, await thumb.arrayBuffer());
+          await env.DB.prepare('UPDATE photos SET hidden = 0 WHERE id = ?').bind(id).run();
+          return json(req, { ok: true, id: 'u' + id });
+        }
         if (url.pathname === '/photos/delete') {
           const item = String(d.item || '');
           const up = item.match(/^photo:u(\d+)$/);
@@ -354,13 +407,17 @@ export default {
             await env.DB.prepare('UPDATE photos SET hidden = 1 WHERE id = ?').bind(+up[1]).run();
             await env.PHOTOS.delete(`photo/${up[1]}/full`);
             await env.PHOTOS.delete(`photo/${up[1]}/thumb`);
+            await env.PHOTOS.delete(`video/${up[1]}`);
           } else if (ITEM.test(item) && item.startsWith('photo:')) {
             await env.DB.prepare('INSERT OR IGNORE INTO photo_hidden (item) VALUES (?)').bind(item).run();
           } else return json(req, { error: 'Bad request' }, 400);
           return json(req, { ok: true });
         }
         const n = Math.max(1, Math.min(50, parseInt(d.count, 10) || 1)), who = clean(d.author, MAX_NAME) || 'The admin';
-        const r = await sendAll(env, { title: '📸 New photos', body: `${who} added ${n} new photo${n === 1 ? '' : 's'} to the gallery.`, tag: 'photos', url: 'https://atsocfc.github.io/#photos' });
+        const vid = d.kind === 'video';
+        const r = await sendAll(env, vid
+          ? { title: '🎬 New video', body: `${who} added ${n === 1 ? 'a new video' : n + ' new videos'} to the gallery.`, tag: 'photos', url: 'https://atsocfc.github.io/#photos' }
+          : { title: '📸 New photos', body: `${who} added ${n} new photo${n === 1 ? '' : 's'} to the gallery.`, tag: 'photos', url: 'https://atsocfc.github.io/#photos' });
         return json(req, { ok: true, ...r });
       }
 

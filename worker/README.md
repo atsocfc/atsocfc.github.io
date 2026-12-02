@@ -19,3 +19,4 @@ Comments and likes for the ATSOC FC app. Cloudflare deploys this folder automati
 - Uploaded on https://atsocfc.github.io/admin.html (resized on the phone: 1600px + 480px square thumbnail).
 - Images are stored in the KV namespace `atsoc-photos` (binding `PHOTOS`, keys `photo/<id>/full|thumb`); the list is the D1 table `photos`.
 - Deleting a GitHub-gallery photo (photos/full) only hides it in the app (D1 table `photo_hidden`); the file stays in the repo.
+- Short videos (max 25 MB) are uploaded raw to `POST /videos/upload` (header `X-Admin-Code`), stored in KV at `video/<id>`, with a poster/thumbnail at `photo/<id>/full|thumb` (`POST /videos/poster`). `GET /video/<id>` supports Range requests (needed by iPhones). Rows in D1 `photos` have `kind = 'video'`.
