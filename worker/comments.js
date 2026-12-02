@@ -434,13 +434,14 @@ export default {
       // ---- Squad (players, numbers, positions) and match line-ups, set on the admin page ----
       if (req.method === 'GET' && url.pathname === '/squad') {
         const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'squad'").first();
-        const lu = (await env.DB.prepare('SELECT round, formation, slots, subs, at FROM lineups').all()).results || [];
+        // Only posted line-ups are public; drafts are for the admin page (POST /admin/lineups).
+        const lu = (await env.DB.prepare('SELECT round, formation, slots, subs, at FROM lineups WHERE posted = 1').all()).results || [];
         return json(req, {
           players: row ? JSON.parse(row.value) : [],
           lineups: Object.fromEntries(lu.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), at: r.at }]))
         });
       }
-      if (req.method === 'POST' && ['/squad', '/lineup'].includes(url.pathname)) {
+      if (req.method === 'POST' && ['/squad', '/lineup', '/admin/lineups'].includes(url.pathname)) {
         const d = await req.json().catch(() => ({}));
         const gate = await adminGate(req, env, d.code);
         if (gate === 'wait') return json(req, { error: 'Too many tries. Wait an hour and try again.' }, 429);
@@ -453,22 +454,30 @@ export default {
           await env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('squad', ?)").bind(JSON.stringify(players)).run();
           return json(req, { ok: true, players });
         }
+        if (url.pathname === '/admin/lineups') {
+          const all = (await env.DB.prepare('SELECT round, formation, slots, subs, posted, at FROM lineups').all()).results || [];
+          return json(req, { lineups: Object.fromEntries(all.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), posted: !!r.posted, at: r.at }])) });
+        }
         const round = parseInt(d.round, 10);
         if (!round || round > 99) return json(req, { error: 'Bad request' }, 400);
         if (d.clear) { await env.DB.prepare('DELETE FROM lineups WHERE round = ?').bind(round).run(); return json(req, { ok: true }); }
-        const formation = ['diamond', 'box', 'three'].includes(d.formation) ? d.formation : 'diamond';
+        // action: 'draft' (save, keep hidden), 'post' (save and show in the app), 'hold' (hide again), 'save' (save, keep current state)
+        const action = ['draft', 'post', 'hold', 'save'].includes(d.action) ? d.action : 'save';
+        const prev = await env.DB.prepare('SELECT posted FROM lineups WHERE round = ?').bind(round).first();
+        const posted = action === 'post' ? 1 : action === 'save' ? (prev ? prev.posted : 0) : 0;
+        const formation = ['diamond', 'box', 'three', 'two11'].includes(d.formation) ? d.formation : 'diamond';
         const slots = {}, ids = /^p\d{1,4}$/;
         for (const [k, v] of Object.entries(d.slots || {})) if (/^[a-z]{1,3}$/.test(k) && ids.test(v)) slots[k] = v;
         const subs = (Array.isArray(d.subs) ? d.subs : []).filter(v => ids.test(v)).slice(0, 20);
-        await env.DB.prepare('INSERT OR REPLACE INTO lineups (round, formation, slots, subs) VALUES (?, ?, ?, ?)').bind(round, formation, JSON.stringify(slots), JSON.stringify(subs)).run();
+        await env.DB.prepare('INSERT OR REPLACE INTO lineups (round, formation, slots, subs, posted) VALUES (?, ?, ?, ?, ?)').bind(round, formation, JSON.stringify(slots), JSON.stringify(subs), posted).run();
         let sent = null;
-        if (d.notify) {
+        if (d.notify && action === 'post') {
           const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'squad'").first();
           const sq = row ? JSON.parse(row.value) : [], nm = id => (sq.find(p => p.id === id) || {}).name || '?';
           const start = Object.values(slots).map(nm).join(', ');
           sent = await sendAll(env, { title: '📋 Line-up is out: ' + (clean(d.label, 80) || 'Round ' + round), body: 'Starting: ' + start + (subs.length ? '. Subs: ' + subs.map(nm).join(', ') : '') + '.', tag: 'lineup-' + round, url: 'https://atsocfc.github.io/#home' });
         }
-        return json(req, { ok: true, sent });
+        return json(req, { ok: true, sent, posted: !!posted });
       }
 
       // Reminder pop-up (e.g. "Payment to Matt $10") shown after the result pop-up. Edited on the admin page.

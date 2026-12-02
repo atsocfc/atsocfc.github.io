@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.15">
+<meta name="app-version" content="2026-12-02.16">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
@@ -65,9 +65,17 @@ nav button.on{color:var(--y)}
 .zone .ph{color:var(--muted);font-size:13px;align-self:center;text-align:center;width:100%;pointer-events:none}
 select{width:100%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:10px;padding:12px;font:16px Inter,sans-serif}
 .fchips{display:flex;gap:6px;flex-wrap:wrap}
-.fchips button{flex:1;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:999px;padding:9px 6px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
+.fchips button{flex:1 1 40%;border:1px solid var(--line);background:var(--dark);color:var(--light);border-radius:999px;padding:9px 6px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
 .fchips button.on{background:var(--y);border-color:var(--y);color:var(--dark)}
 .hint{font-size:12px;color:var(--muted);text-align:center;margin:12px 4px 10px;line-height:1.5}
+.lu-state{display:flex;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:13px;line-height:1.4;background:var(--panel);border:1.5px solid var(--line)}
+.lu-state b{display:block;font:800 15px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.lu-state .dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--muted)}
+.lu-state.draft{border-color:#A9B3C1}.lu-state.draft b{color:var(--light)}
+.lu-state.posted{border-color:#4ADE80;background:rgba(74,222,128,.08)}.lu-state.posted .dot{background:#4ADE80;box-shadow:0 0 0 4px rgba(74,222,128,.2)}.lu-state.posted b{color:#4ADE80}
+.lu-state.new .dot{background:transparent;border:2px dashed var(--muted)}
+.lu-acts{display:flex;flex-direction:column;gap:8px}
+.lu-acts .row2 .btn,.lu-acts .row2 .ghost{flex:1}
 .lu-stat{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
 .sqe{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto;margin:0 -4px;padding:0 4px}
 .sqe-row{display:grid;grid-template-columns:58px 1fr 92px 36px;gap:6px;align-items:center}
@@ -267,7 +275,7 @@ textarea{min-height:120px}
         <label for="lu-round">Match</label>
         <select id="lu-round"><option>Loading…</option></select>
         <label>Formation</label>
-        <div class="fchips" id="lu-form"><button type="button" data-f="diamond">Diamond 1-2-1</button><button type="button" data-f="box">Box 2-2</button><button type="button" data-f="three">3-1</button></div>
+        <div class="fchips" id="lu-form"><button type="button" data-f="diamond">Diamond 1-2-1</button><button type="button" data-f="box">Box 2-2</button><button type="button" data-f="three">3-1</button><button type="button" data-f="two11">2-1-1</button></div>
       </form>
     </div>
     <p class="hint">Drag players onto the court or the bench, or tap a player, then tap a spot. Drop a player back on the squad to take them out.</p>
@@ -278,10 +286,12 @@ textarea{min-height:120px}
     <div class="sec"><h2>Squad</h2><button type="button" class="lnk" id="sq-edit">Edit squad</button></div>
     <div class="zone" id="lu-pool" data-zone="pool"></div>
     <div class="card" style="margin-top:14px">
-      <form onsubmit="return false">
-        <label class="chk-inline"><input type="checkbox" id="lu-notify"><span>Notify the team</span></label>
+      <div class="lu-state new" id="lu-state" role="status"><span class="dot"></span><div><b id="lu-state-t">Not saved</b><span id="lu-state-s"></span></div></div>
+      <form onsubmit="return false" class="lu-acts">
+        <label class="chk-inline" id="lu-notify-w"><input type="checkbox" id="lu-notify" checked><span>Notify the team when I post it</span></label>
         <div class="msg" id="lu-msg" role="status"></div>
-        <div class="row2"><button class="btn" type="button" id="lu-save">Save line-up</button><button class="ghost" type="button" id="lu-clear">Clear</button></div>
+        <div class="row2" id="lu-btns"></div>
+        <button type="button" class="lnk" id="lu-clear" style="align-self:center">Delete this line-up</button>
       </form>
     </div>
   </div>
@@ -443,7 +453,8 @@ textarea{min-height:120px}
   var FORMS = {
     diamond: {label: 'Diamond 1-2-1', slots: [['gk', 'Goalkeeper', 50, 86], ['d', 'Defender', 50, 64], ['lw', 'Left wing', 18, 43], ['rw', 'Right wing', 82, 43], ['p', 'Pivot', 50, 19]]},
     box: {label: 'Box 2-2', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 27, 62], ['dr', 'Defender', 73, 62], ['al', 'Winger', 27, 27], ['ar', 'Winger', 73, 27]]},
-    three: {label: '3-1', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 17, 58], ['dc', 'Defender', 50, 64], ['dr', 'Defender', 83, 58], ['p', 'Pivot', 50, 21]]}
+    three: {label: '3-1', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 17, 58], ['dc', 'Defender', 50, 64], ['dr', 'Defender', 83, 58], ['p', 'Pivot', 50, 21]]},
+    two11: {label: '2-1-1', slots: [['gk', 'Goalkeeper', 50, 86], ['dl', 'Defender', 27, 64], ['dr', 'Defender', 73, 64], ['m', 'Winger', 50, 42], ['p', 'Pivot', 50, 19]]}
   };
   var POSN = {GK: 'Goalkeeper', DEF: 'Defender', WING: 'Winger', PIV: 'Pivot'};
   var COURT_SVG = '<svg class="court-lines" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">'
@@ -466,9 +477,10 @@ textarea{min-height:120px}
   function luLoad(){
     Promise.all([
       fetch('data.json?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return {games: []}; }),
-      api('/squad')
+      api('/squad'),
+      api('/admin/lineups', {code: code})
     ]).then(function(a){
-      SQP = a[1].players || []; LUS = a[1].lineups || {};
+      SQP = a[1].players || []; LUS = a[2].lineups || {};
       var today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Australia/Melbourne'}).format(new Date());
       var mine = (a[0].games || []).filter(function(g){ return (g.home === US_ || g.away === US_) && g.home !== 'BYE' && g.away !== 'BYE'; });
       var up = mine.filter(function(g){ return g.homeScore == null && (!g.date || g.date >= today); });
@@ -483,7 +495,7 @@ textarea{min-height:120px}
   }
   function luSet(r){
     var ex = LUS[r];
-    LU = ex ? {round: +r, formation: ex.formation, slots: Object.assign({}, ex.slots), subs: ex.subs.slice()} : {round: +r, formation: 'diamond', slots: {}, subs: []};
+    LU = ex ? {round: +r, formation: ex.formation, slots: Object.assign({}, ex.slots), subs: ex.subs.slice(), posted: !!ex.posted} : {round: +r, formation: 'diamond', slots: {}, subs: [], posted: false};
     luSel = null; luDirty = false; $('lu-msg').textContent = ''; luDraw();
   }
   function luWhere(pid){
@@ -519,7 +531,8 @@ textarea{min-height:120px}
     var pool = SQP.filter(function(p){ return !used[p.id]; }).sort(function(a, b){ return POSO[a.pos] - POSO[b.pos] || a.num - b.num; });
     $('lu-pool').innerHTML = pool.length ? pool.map(ppHtml).join('') : '<div class="ph">Everyone is picked</div>';
     var n = f.slots.filter(function(sl){ return LU.slots[sl[0]]; }).length;
-    $('lu-stat').textContent = n + ' of 5 starting · ' + subs.length + ' sub' + (subs.length === 1 ? '' : 's') + (pool.length ? ' · ' + pool.length + ' not picked' : '') + (luDirty ? ' · not saved yet' : (LUS[LU.round] ? ' · saved' : ''));
+    $('lu-stat').textContent = n + ' of 5 starting · ' + subs.length + ' sub' + (subs.length === 1 ? '' : 's') + (pool.length ? ' · ' + pool.length + ' not picked' : '') + (luDirty ? ' · changes not saved' : '');
+    luStateDraw();
     $('lu-subn').textContent = subs.length ? subs.length + ' on the bench' : '';
     document.querySelectorAll('#lu-form [data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f === LU.formation); });
   }
@@ -596,27 +609,48 @@ textarea{min-height:120px}
     var s = e.target.closest('[data-slot]'), z = e.target.closest('[data-zone]');
     if(s) luPlace(luSel, {slot: s.dataset.slot}); else if(z) luPlace(luSel, z.dataset.zone === 'subs' ? {subs: true} : {pool: true});
   });
-  $('lu-save').addEventListener('click', function(){
-    if(!LU) return;
-    var b = this, m = $('lu-msg'), g = luGames.filter(function(x){ return String(x.round) === String(LU.round); })[0];
+  // Draft → Post flow: drafts are only visible here; posting shows the line-up in the team app.
+  function luStateDraw(){
+    var saved = LUS[LU.round], st = $('lu-state'), posted = saved && saved.posted;
+    st.className = 'lu-state ' + (!saved ? 'new' : posted ? 'posted' : 'draft');
+    $('lu-state-t').textContent = !saved ? 'Not saved yet' : posted ? 'Posted' : 'Draft · on hold';
+    $('lu-state-s').textContent = !saved ? 'Set it up, save a draft, and post it when you\'re ready.'
+      : posted ? (luDirty ? 'Visible in the team app. Tap Update to show your changes.' : 'Visible to the team in the app.')
+      : 'Only you can see this. The team can\'t see it until you post it.';
+    $('lu-notify-w').style.display = posted ? 'none' : '';
+    $('lu-btns').innerHTML = posted
+      ? '<button class="btn" type="button" data-act="save">Update</button><button class="ghost" type="button" data-act="hold" style="background:var(--dark);color:var(--light)">Hold</button>'
+      : '<button class="ghost" type="button" data-act="draft" style="background:var(--dark);color:var(--light)">Save draft</button><button class="btn" type="button" data-act="post">Post</button>';
+    $('lu-clear').style.display = saved ? '' : 'none';
+  }
+  $('lu-btns').addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if(!b || !LU) return;
+    var act = b.dataset.act, m = $('lu-msg'), g = luGames.filter(function(x){ return String(x.round) === String(LU.round); })[0];
     var n = Object.keys(LU.slots).length;
-    if(!n){ m.className = 'msg err'; m.textContent = 'Put at least one player on the court first.'; return; }
-    if(n < 5 && !confirm('Only ' + n + ' of 5 starting spots are filled. Save anyway?')) return;
-    b.disabled = true; m.className = 'msg'; m.textContent = 'Saving…';
-    api('/lineup', {code: code, round: LU.round, formation: LU.formation, slots: LU.slots, subs: LU.subs, notify: $('lu-notify').checked, label: g ? luLabel(g).split(' · ').slice(0, 2).join(' ') : ''}).then(function(d){
-      if(d.error){ m.className = 'msg err'; m.textContent = d.error; return; }
-      LUS[LU.round] = {round: LU.round, formation: LU.formation, slots: Object.assign({}, LU.slots), subs: LU.subs.slice()};
-      luDirty = false; luDraw(); $('lu-notify').checked = false;
-      m.className = 'msg ok'; m.textContent = 'Saved ✓ It shows in the app under Next match.' + (d.sent ? ' Sent to ' + d.sent.sent + ' phone' + (d.sent.sent === 1 ? '' : 's') + '.' : '');
-    }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; }).then(function(){ b.disabled = false; });
+    if(act !== 'hold'){
+      if(!n){ m.className = 'msg err'; m.textContent = 'Put at least one player on the court first.'; return; }
+      if(act === 'post' && n < 5 && !confirm('Only ' + n + ' of 5 starting spots are filled. Post anyway?')) return;
+    }
+    if(act === 'hold' && !confirm('Take the line-up off the team app? It stays here as a draft.')) return;
+    var notify = act === 'post' && $('lu-notify').checked;
+    $('lu-btns').querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+    m.className = 'msg'; m.textContent = act === 'post' ? 'Posting…' : 'Saving…';
+    api('/lineup', {code: code, round: LU.round, formation: LU.formation, slots: LU.slots, subs: LU.subs, action: act, notify: notify, label: g ? luLabel(g).split(' · ').slice(0, 2).join(' ') : ''}).then(function(d){
+      if(d.error){ m.className = 'msg err'; m.textContent = d.error; luStateDraw(); return; }
+      LUS[LU.round] = {round: LU.round, formation: LU.formation, slots: Object.assign({}, LU.slots), subs: LU.subs.slice(), posted: !!d.posted};
+      luDirty = false; luDraw();
+      m.className = 'msg ok';
+      m.textContent = act === 'post' ? 'Posted ✓ The team can see it now.' + (d.sent ? ' Notification sent to ' + d.sent.sent + ' phone' + (d.sent.sent === 1 ? '' : 's') + '.' : '')
+        : act === 'hold' ? 'On hold ✓ Taken off the team app.' : act === 'draft' ? 'Draft saved ✓ Only you can see it.' : 'Updated ✓ The team sees the changes.';
+    }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; luStateDraw(); });
   });
   $('lu-clear').addEventListener('click', function(){
-    if(!LU || !confirm('Clear the line-up for Round ' + LU.round + '? It will disappear from the app.')) return;
+    if(!LU || !confirm('Delete the line-up for Round ' + LU.round + '? This removes it completely.')) return;
     var m = $('lu-msg');
     api('/lineup', {code: code, round: LU.round, clear: true}).then(function(d){
       if(d.error){ m.className = 'msg err'; m.textContent = d.error; return; }
       delete LUS[LU.round]; LU.slots = {}; LU.subs = []; luDirty = false; luDraw();
-      m.className = 'msg ok'; m.textContent = 'Cleared ✓';
+      m.className = 'msg ok'; m.textContent = 'Deleted ✓';
     }).catch(function(){ m.className = 'msg err'; m.textContent = 'No connection. Try again.'; });
   });
   // Squad editor
