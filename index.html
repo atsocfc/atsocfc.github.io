@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.5">
+<meta name="app-version" content="2026-12-02.6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -123,6 +123,10 @@ nav button.on{color:var(--y)}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 @keyframes ic-pop{0%{transform:scale(1)}40%{transform:scale(1.32)}100%{transform:scale(1)}}
 .pview{margin-bottom:12px}
+.pwhen{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);margin:10px 2px 2px}
+.pwhen .ic{width:16px;height:16px;color:var(--y)}
+.pwhen b{color:var(--light);font-weight:600}
+#lb-count small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .pimg{border:0;padding:0;background:var(--panel);width:100%;border-radius:14px;overflow:hidden;display:block;cursor:zoom-in}
 .pimg img{width:100%;max-height:60vh;object-fit:contain;display:block}
 .pnav{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
@@ -133,6 +137,7 @@ nav button.on{color:var(--y)}
 .pdl:disabled{opacity:.6}
 .likers-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(255,90,110,.12);color:#FFB3BD;font:600 13px Inter,sans-serif;cursor:pointer;padding:8px 12px;min-height:40px;border-radius:999px}
 .likers-btn svg{width:15px;height:15px}
+.likers-btn[hidden],.rsvp-list[hidden],.likers[hidden]{display:none}
 .likers-btn[aria-expanded="true"]{background:rgba(255,90,110,.22);color:#FFD0D6}
 .likers{background:var(--panel);border-radius:12px;padding:10px 12px;margin:-2px 0 12px;font-size:14px;line-height:1.5}
 .likers b{display:block;font:700 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--y);margin-bottom:4px}
@@ -562,7 +567,8 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     lbI = (i + PH.length) % PH.length;
     $('lb-img').src = PH[lbI].src; photoBlob(PH[lbI]);
     $('lb-img').alt = 'Photo ' + (lbI+1) + ' of ' + PH.length;
-    $('lb-count').textContent = (lbI+1) + ' / ' + PH.length;
+    var wh = photoWhen(PH[lbI]);
+    $('lb-count').innerHTML = (lbI+1) + ' / ' + PH.length + (wh ? '<small>' + esc(wh.label + ' ' + wh.text) + '</small>' : '');
     var nx = PH[(lbI+1) % PH.length]; if(nx){ var pre = new Image(); pre.src = nx.src; }
     drawLbSocial();
   }
@@ -866,8 +872,25 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     maybe: '<circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.8 2.5c-.7.3-1.2 1-1.2 1.7v.5"/><path d="M12 17.2h.01"/>',
     no: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
     users: '<path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>',
-    mega: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'
+    mega: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+    clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.2 2"/>'
   };
+  // When a photo was added: upload time for photos from the admin page, or the time in the file name
+  // (when it was taken) for the older GitHub gallery photos.
+  var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function clock12(h, m){ return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm'); }
+  function photoWhen(p){
+    if(p.id && p.date && p.date.indexOf('T') > 0){
+      var d = new Date(p.date); if(isNaN(d)) return null;
+      var f = new Intl.DateTimeFormat('en-AU', {timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: false}).formatToParts(d);
+      var o = {}; f.forEach(function(x){ o[x.type] = x.value; });
+      var h = +o.hour % 24, yr = new Date().getFullYear() == o.year ? '' : ' ' + o.year;
+      return {label: 'Uploaded', text: o.weekday + ', ' + o.day + ' ' + o.month + yr + ' · ' + clock12(h, +o.minute), by: p.author || ''};
+    }
+    var m = (p.src || '').match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\d{2}/); if(!m) return null;
+    var dt = new Date(+m[1], +m[2] - 1, +m[3]);
+    return {label: 'Taken', text: DAYS[dt.getDay()] + ', ' + (+m[3]) + ' ' + MONS[+m[2] - 1] + (new Date().getFullYear() == m[1] ? '' : ' ' + m[1]) + ' · ' + clock12(+m[4], +m[5]), by: ''};
+  }
   function ic(n){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IP[n] + '</svg>'; }
   function drawMinis(){
     document.querySelectorAll('[data-soc]').forEach(function(el){
@@ -888,6 +911,7 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     var p = PH[pI];
     openSheet('Photo ' + (pI+1) + ' of ' + PH.length,
       '<div class="pview"><button type="button" class="pimg" data-open="'+pI+'" aria-label="View photo full screen"><img src="'+esc(p.src)+'" alt="Team photo '+(pI+1)+'"></button>'
+      + (function(w){ return w ? '<div class="pwhen">' + ic('clock') + '<span>' + w.label + ' <b>' + esc(w.text) + '</b>' + (w.by ? ' by ' + esc(w.by) : '') + '</span></div>' : ''; })(photoWhen(p))
       + (PH.length > 1 ? '<div class="pnav"><button type="button" data-go="'+(pI-1)+'"'+(pI===0?' disabled':'')+'>‹ Previous</button><button type="button" data-go="'+(pI+1)+'"'+(pI===PH.length-1?' disabled':'')+'>Next ›</button></div>' : '')
       + '<button type="button" class="pdl" data-dl="'+pI+'"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save photo</button>'
       + '</div>' + socialHtml(photoId(p)));
