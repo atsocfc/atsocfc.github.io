@@ -7,7 +7,7 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   // League checks (UTC times). Every 3 hours, plus every 30 minutes on Sunday 4pm–midnight Melbourne time.
-  "triggers": { "crons": ["11 */3 * * *", "*/30 5-13 * * SUN", "*/3 * * * *"] },
+  "triggers": { "crons": ["11 */3 * * *", "*/30 5-13 * * SUN"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "atsoc-comments", "database_id": "75905848-ebc2-4e85-9c30-515e465b37e6" }
   ]
