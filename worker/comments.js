@@ -435,10 +435,10 @@ export default {
       if (req.method === 'GET' && url.pathname === '/squad') {
         const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'squad'").first();
         // Only posted line-ups are public; drafts are for the admin page (POST /admin/lineups).
-        const lu = (await env.DB.prepare('SELECT round, formation, slots, subs, at FROM lineups WHERE posted = 1').all()).results || [];
+        const lu = (await env.DB.prepare('SELECT round, formation, slots, subs, captain, at FROM lineups WHERE posted = 1').all()).results || [];
         return json(req, {
           players: row ? JSON.parse(row.value) : [],
-          lineups: Object.fromEntries(lu.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), at: r.at }]))
+          lineups: Object.fromEntries(lu.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), captain: r.captain || null, at: r.at }]))
         });
       }
       if (req.method === 'POST' && ['/squad', '/lineup', '/admin/lineups'].includes(url.pathname)) {
@@ -455,8 +455,8 @@ export default {
           return json(req, { ok: true, players });
         }
         if (url.pathname === '/admin/lineups') {
-          const all = (await env.DB.prepare('SELECT round, formation, slots, subs, posted, at FROM lineups').all()).results || [];
-          return json(req, { lineups: Object.fromEntries(all.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), posted: !!r.posted, at: r.at }])) });
+          const all = (await env.DB.prepare('SELECT round, formation, slots, subs, captain, posted, at FROM lineups').all()).results || [];
+          return json(req, { lineups: Object.fromEntries(all.map(r => [r.round, { round: r.round, formation: r.formation, slots: JSON.parse(r.slots), subs: JSON.parse(r.subs), captain: r.captain || null, posted: !!r.posted, at: r.at }])) });
         }
         const round = parseInt(d.round, 10);
         if (!round || round > 99) return json(req, { error: 'Bad request' }, 400);
@@ -469,13 +469,14 @@ export default {
         const slots = {}, ids = /^p\d{1,4}$/;
         for (const [k, v] of Object.entries(d.slots || {})) if (/^[a-z]{1,3}$/.test(k) && ids.test(v)) slots[k] = v;
         const subs = (Array.isArray(d.subs) ? d.subs : []).filter(v => ids.test(v)).slice(0, 20);
-        await env.DB.prepare('INSERT OR REPLACE INTO lineups (round, formation, slots, subs, posted) VALUES (?, ?, ?, ?, ?)').bind(round, formation, JSON.stringify(slots), JSON.stringify(subs), posted).run();
+        const captain = ids.test(d.captain || '') && (Object.values(slots).includes(d.captain) || subs.includes(d.captain)) ? d.captain : null;
+        await env.DB.prepare('INSERT OR REPLACE INTO lineups (round, formation, slots, subs, posted, captain) VALUES (?, ?, ?, ?, ?, ?)').bind(round, formation, JSON.stringify(slots), JSON.stringify(subs), posted, captain).run();
         let sent = null;
         if (d.notify && action === 'post') {
           const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'squad'").first();
           const sq = row ? JSON.parse(row.value) : [], nm = id => (sq.find(p => p.id === id) || {}).name || '?';
           const start = Object.values(slots).map(nm).join(', ');
-          sent = await sendAll(env, { title: '📋 Line-up is out: ' + (clean(d.label, 80) || 'Round ' + round), body: 'Starting: ' + start + (subs.length ? '. Subs: ' + subs.map(nm).join(', ') : '') + '.', tag: 'lineup-' + round, url: 'https://atsocfc.github.io/#home' });
+          sent = await sendAll(env, { title: '📋 Line-up is out: ' + (clean(d.label, 80) || 'Round ' + round), body: (captain ? 'Captain: ' + nm(captain) + '. ' : '') + 'Starting: ' + start + (subs.length ? '. Subs: ' + subs.map(nm).join(', ') : '') + '.', tag: 'lineup-' + round, url: 'https://atsocfc.github.io/#home' });
         }
         return json(req, { ok: true, sent, posted: !!posted });
       }

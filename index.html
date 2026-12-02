@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.16">
+<meta name="app-version" content="2026-12-02.17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -127,6 +127,10 @@ nav button.on{color:var(--y)}
 .slot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:78px}
 .tok{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#18315A,#0B1A33);border:2.5px solid var(--y);box-shadow:0 4px 12px rgba(0,0,0,.4);flex:none}
 .tok .tn{font:800 20px/1 "Barlow Condensed",sans-serif;color:#fff}
+.tok{position:relative}
+.tok .cap{position:absolute;right:-6px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--y);color:#0F1B2D;font:900 12px/20px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #0F1B2D}
+.lu-capt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:14px}
+.lu-capt .cap{position:static;display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--y);color:#0F1B2D;font:900 12px/22px Inter,sans-serif;text-align:center}
 .tok.gk{background:linear-gradient(160deg,#F97316,#C2410C);border-color:#FFE7A3}
 .tl{font:700 12px Inter,sans-serif;color:#fff;background:rgba(5,12,24,.72);padding:2px 7px;border-radius:999px;white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 .slot .pos{font:700 9.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
@@ -1492,8 +1496,8 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     + '<path d="M84 394 Q84 318 150 318 Q216 318 216 394"/><path d="M84 6 Q84 82 150 82 Q216 82 216 6"/>'
     + '<circle cx="150" cy="334" r="2.5" class="f"/><circle cx="150" cy="66" r="2.5" class="f"/>'
     + '<rect x="128" y="394" width="44" height="5" class="g"/><rect x="128" y="1" width="44" height="5" class="g"/></svg>';
-  function tokHtml(p, extra){
-    return '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + (extra || '') + '"><span class="tn">' + (p.num != null ? p.num : '') + '</span></span><span class="tl">' + esc(p.name) + '</span>';
+  function tokHtml(p, extra, capt){
+    return '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + (extra || '') + '"><span class="tn">' + (p.num != null ? p.num : '') + '</span>' + (capt ? '<span class="cap" title="Captain" aria-label="Captain">C</span>' : '') + '</span><span class="tl">' + esc(p.name) + '</span>';
   }
   var SQ = {players: [], lineups: {}};
   function pl(id){ for(var i = 0; i < SQ.players.length; i++) if(SQ.players[i].id === id) return SQ.players[i]; return null; }
@@ -1501,11 +1505,13 @@ footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
     var f = FORMS[lu.formation] || FORMS.diamond, h = '<div class="court">' + COURT_SVG;
     f.slots.forEach(function(sl){
       var p = pl(lu.slots[sl[0]]);
-      h += '<div class="slot" style="left:'+sl[2]+'%;top:'+sl[3]+'%">' + (p ? tokHtml(p) : '<span class="empty-tok">?</span><span class="pos">'+sl[1]+'</span>') + '</div>';
+      h += '<div class="slot" style="left:'+sl[2]+'%;top:'+sl[3]+'%">' + (p ? tokHtml(p, '', p.id === lu.captain) : '<span class="empty-tok">?</span><span class="pos">'+sl[1]+'</span>') + '</div>';
     });
     h += '</div>';
+    var cp = pl(lu.captain);
+    if(cp) h += '<div class="lu-capt"><span class="cap">C</span><span>Captain: <b>' + esc(cp.name) + '</b> #' + cp.num + '</span></div>';
     var subs = (lu.subs || []).map(pl).filter(Boolean);
-    if(subs.length) h += '<div class="lu-sub">Subs</div><div class="bench">' + subs.map(function(p){ return '<div class="bp">' + tokHtml(p) + '</div>'; }).join('') + '</div>';
+    if(subs.length) h += '<div class="lu-sub">Subs</div><div class="bench">' + subs.map(function(p){ return '<div class="bp">' + tokHtml(p, '', p.id === lu.captain) + '</div>'; }).join('') + '</div>';
     return h;
   }
   // The line-up itself opens from the match (Next match card / Fixtures); here we only label them.

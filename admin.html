@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.16">
+<meta name="app-version" content="2026-12-02.17">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
@@ -51,6 +51,12 @@ nav button.on{color:var(--y)}
 .slot.over,.zone.over{outline:2px dashed var(--y);outline-offset:2px;background:rgba(245,197,24,.12)}
 .tok{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#18315A,#0B1A33);border:2.5px solid var(--y);box-shadow:0 4px 12px rgba(0,0,0,.4);flex:none}
 .tok .tn{font:800 20px/1 "Barlow Condensed",sans-serif;color:#fff}
+.tok{position:relative}
+.tok .cap{position:absolute;right:-6px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--y);color:#0F1B2D;font:900 12px/20px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #0F1B2D}
+.capsel{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--panel);border-radius:14px;padding:10px 12px}
+.capsel .cap{width:26px;height:26px;border-radius:50%;background:var(--y);color:#0F1B2D;font:900 14px/26px Inter,sans-serif;text-align:center;flex:none}
+.capsel label{margin:0;font-size:14px;color:var(--light);flex:none}
+.capsel select{padding:10px}
 .tok.gk{background:linear-gradient(160deg,#F97316,#C2410C);border-color:#FFE7A3}
 .tl{font:700 12px Inter,sans-serif;color:#fff;background:rgba(5,12,24,.72);padding:2px 7px;border-radius:999px;white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 .slot .pos,.pp .pos{font:700 9.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
@@ -281,6 +287,7 @@ textarea{min-height:120px}
     <p class="hint">Drag players onto the court or the bench, or tap a player, then tap a spot. Drop a player back on the squad to take them out.</p>
     <div class="court" id="lu-court"></div>
     <div class="lu-stat" id="lu-stat"></div>
+    <div class="capsel"><span class="cap" aria-hidden="true">C</span><label for="lu-capt">Captain</label><select id="lu-capt"></select></div>
     <div class="sec"><h2>Subs</h2><span class="count" id="lu-subn"></span></div>
     <div class="zone" id="lu-subs" data-zone="subs"></div>
     <div class="sec"><h2>Squad</h2><button type="button" class="lnk" id="sq-edit">Edit squad</button></div>
@@ -462,8 +469,8 @@ textarea{min-height:120px}
     + '<path d="M84 394 Q84 318 150 318 Q216 318 216 394"/><path d="M84 6 Q84 82 150 82 Q216 82 216 6"/>'
     + '<circle cx="150" cy="334" r="2.5" class="f"/><circle cx="150" cy="66" r="2.5" class="f"/>'
     + '<rect x="128" y="394" width="44" height="5" class="g"/><rect x="128" y="1" width="44" height="5" class="g"/></svg>';
-  function tokHtml(p, extra){
-    return '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + (extra || '') + '"><span class="tn">' + (p.num != null ? p.num : '') + '</span></span><span class="tl">' + esc(p.name) + '</span>';
+  function tokHtml(p, extra, capt){
+    return '<span class="tok' + (p.pos === 'GK' ? ' gk' : '') + (extra || '') + '"><span class="tn">' + (p.num != null ? p.num : '') + '</span>' + (capt ? '<span class="cap" title="Captain" aria-label="Captain">C</span>' : '') + '</span><span class="tl">' + esc(p.name) + '</span>';
   }
 
   var SQP = [], LUS = {}, LU = null, luSel = null, luDirty = false, luGames = [];
@@ -495,7 +502,7 @@ textarea{min-height:120px}
   }
   function luSet(r){
     var ex = LUS[r];
-    LU = ex ? {round: +r, formation: ex.formation, slots: Object.assign({}, ex.slots), subs: ex.subs.slice(), posted: !!ex.posted} : {round: +r, formation: 'diamond', slots: {}, subs: [], posted: false};
+    LU = ex ? {round: +r, formation: ex.formation, slots: Object.assign({}, ex.slots), subs: ex.subs.slice(), captain: ex.captain || null, posted: !!ex.posted} : {round: +r, formation: 'diamond', slots: {}, subs: [], captain: null, posted: false};
     luSel = null; luDirty = false; $('lu-msg').textContent = ''; luDraw();
   }
   function luWhere(pid){
@@ -515,14 +522,14 @@ textarea{min-height:120px}
     else { if(from.pool) return; luRemove(from); }
     luDirty = true; luSel = null; luDraw();
   }
-  function ppHtml(p){ return '<div class="pp' + (luSel === p.id ? ' sel' : '') + '" data-pid="' + p.id + '">' + tokHtml(p) + '<span class="pos">' + esc(POSN[p.pos] || '') + '</span></div>'; }
+  function ppHtml(p){ return '<div class="pp' + (luSel === p.id ? ' sel' : '') + '" data-pid="' + p.id + '">' + tokHtml(p, '', LU && p.id === LU.captain) + '<span class="pos">' + esc(POSN[p.pos] || '') + '</span></div>'; }
   function luDraw(){
     if(!LU) return;
     var f = FORMS[LU.formation] || FORMS.diamond, h = COURT_SVG;
     f.slots.forEach(function(sl){
       var p = luP(LU.slots[sl[0]]);
       h += '<div class="slot" data-slot="' + sl[0] + '" style="left:' + sl[2] + '%;top:' + sl[3] + '%">'
-        + (p ? '<div class="' + (luSel === p.id ? 'sel' : '') + '" data-pid="' + p.id + '">' + tokHtml(p) + '</div>' : '<span class="empty-tok">+</span><span class="pos">' + sl[1] + '</span>') + '</div>';
+        + (p ? '<div class="' + (luSel === p.id ? 'sel' : '') + '" data-pid="' + p.id + '">' + tokHtml(p, '', p.id === LU.captain) + '</div>' : '<span class="empty-tok">+</span><span class="pos">' + sl[1] + '</span>') + '</div>';
     });
     $('lu-court').innerHTML = h;
     var subs = LU.subs.map(luP).filter(Boolean);
@@ -532,10 +539,15 @@ textarea{min-height:120px}
     $('lu-pool').innerHTML = pool.length ? pool.map(ppHtml).join('') : '<div class="ph">Everyone is picked</div>';
     var n = f.slots.filter(function(sl){ return LU.slots[sl[0]]; }).length;
     $('lu-stat').textContent = n + ' of 5 starting · ' + subs.length + ' sub' + (subs.length === 1 ? '' : 's') + (pool.length ? ' · ' + pool.length + ' not picked' : '') + (luDirty ? ' · changes not saved' : '');
+    // Captain: chosen from the players in the line-up (starting five first, then subs)
+    var picked = f.slots.map(function(sl){ return luP(LU.slots[sl[0]]); }).filter(Boolean).concat(subs);
+    if(LU.captain && !picked.some(function(p){ return p.id === LU.captain; })) LU.captain = null;
+    $('lu-capt').innerHTML = '<option value="">' + (picked.length ? 'Choose a captain' : 'Pick players first') + '</option>' + picked.map(function(p){ return '<option value="' + p.id + '"' + (p.id === LU.captain ? ' selected' : '') + '>#' + p.num + ' ' + esc(p.name) + '</option>'; }).join('');
     luStateDraw();
     $('lu-subn').textContent = subs.length ? subs.length + ' on the bench' : '';
     document.querySelectorAll('#lu-form [data-f]').forEach(function(b){ b.classList.toggle('on', b.dataset.f === LU.formation); });
   }
+  $('lu-capt').addEventListener('change', function(){ if(!LU) return; LU.captain = this.value || null; luDirty = true; luDraw(); });
   $('lu-round').addEventListener('change', function(){
     if(luDirty && !confirm('You have unsaved changes for this match. Switch anyway?')){ this.value = LU.round; return; }
     luSet(this.value);
@@ -635,9 +647,9 @@ textarea{min-height:120px}
     var notify = act === 'post' && $('lu-notify').checked;
     $('lu-btns').querySelectorAll('button').forEach(function(x){ x.disabled = true; });
     m.className = 'msg'; m.textContent = act === 'post' ? 'Posting…' : 'Saving…';
-    api('/lineup', {code: code, round: LU.round, formation: LU.formation, slots: LU.slots, subs: LU.subs, action: act, notify: notify, label: g ? luLabel(g).split(' · ').slice(0, 2).join(' ') : ''}).then(function(d){
+    api('/lineup', {code: code, round: LU.round, formation: LU.formation, slots: LU.slots, subs: LU.subs, captain: LU.captain, action: act, notify: notify, label: g ? luLabel(g).split(' · ').slice(0, 2).join(' ') : ''}).then(function(d){
       if(d.error){ m.className = 'msg err'; m.textContent = d.error; luStateDraw(); return; }
-      LUS[LU.round] = {round: LU.round, formation: LU.formation, slots: Object.assign({}, LU.slots), subs: LU.subs.slice(), posted: !!d.posted};
+      LUS[LU.round] = {round: LU.round, formation: LU.formation, slots: Object.assign({}, LU.slots), subs: LU.subs.slice(), captain: LU.captain, posted: !!d.posted};
       luDirty = false; luDraw();
       m.className = 'msg ok';
       m.textContent = act === 'post' ? 'Posted ✓ The team can see it now.' + (d.sent ? ' Notification sent to ' + d.sent.sent + ' phone' + (d.sent.sent === 1 ? '' : 's') + '.' : '')
