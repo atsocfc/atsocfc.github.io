@@ -6,7 +6,7 @@
 <title>ATSOC FC Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-12-02.12">
+<meta name="app-version" content="2026-12-02.13">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <link rel="icon" href="icon-admin-crest-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-admin.png">
@@ -91,6 +91,9 @@ textarea{min-height:120px}
 .pcell .vb{position:absolute;left:6px;top:6px;right:auto;bottom:auto;line-height:1;display:inline-flex;align-items:center;gap:4px;background:rgba(10,18,30,.78);color:#fff;border-radius:999px;padding:4px 8px 4px 6px;font:700 11px Inter,sans-serif}
 .pcell .vb .ic{width:14px;height:14px}
 .vnote{font-size:12px;color:var(--muted);text-align:center;line-height:1.5}
+.vconv{background:var(--dark);border:1.5px solid var(--y);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.vconv b{font-size:15px}
+.vconv p{font-size:13px;color:var(--muted);line-height:1.5}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;margin:0;color:var(--light);font-size:15px}
 .switch small{display:block;color:var(--muted);font-size:12px}
 .switch input{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
@@ -184,7 +187,11 @@ textarea{min-height:120px}
       <form id="photo-form" onsubmit="return false">
         <div class="upl2"><label class="upl" id="upl"><input type="file" id="pfile" accept="image/*" multiple><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Photos</label>
         <label class="upl alt" id="uplv"><input type="file" id="vfile" accept="video/*"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg>Video</label></div>
-        <div class="vnote">Videos: up to 25 MB, about 20–30 seconds filmed in 1080p.</div>
+        <div class="vnote">Videos up to 3 minutes. Big or iPhone-format videos are resized automatically.</div>
+        <div class="vconv hidden" id="vconv" role="dialog" aria-label="Convert video">
+          <b id="vconv-t"></b><p id="vconv-s"></p>
+          <div class="row2"><button class="btn" type="button" id="vconv-go">Convert &amp; upload</button><button class="ghost" type="button" id="vconv-no" style="background:var(--dark);color:var(--light)">Cancel</button></div>
+        </div>
         <label class="chk-inline" style="justify-content:center"><input type="checkbox" id="pnotify"><span>Notify the team when done</span></label>
         <div class="msg" id="pmsg" role="status"></div>
       </form>
@@ -496,19 +503,88 @@ textarea{min-height:120px}
       x.send(file);
     });
   }
-  $('vfile').addEventListener('change', function(){
-    var file = this.files && this.files[0], input = this, m = $('pmsg');
-    if(!file) return;
-    var type = videoType(file);
-    m.className = 'msg err';
-    if(!type){ m.textContent = 'That file type can\'t be uploaded. Use an MP4 or MOV video.'; input.value = ''; return; }
-    if(file.size > MAXV){ m.textContent = 'This video is ' + (file.size / 1048576).toFixed(0) + ' MB. The limit is 25 MB: trim it in Photos (Edit) or film in 1080p instead of 4K.'; input.value = ''; return; }
-    $('upl').classList.add('busy'); $('uplv').classList.add('busy'); m.className = 'msg'; m.textContent = 'Preparing video…';
-    var meta;
-    videoPoster(file).then(function(pv){
-      meta = pv;
-      return sendVideo(file, type, pv, function(f){ m.textContent = 'Uploading video… ' + Math.round(f * 100) + '%'; });
-    }).then(function(d){
+  // ---- Automatic fitting: videos over 25 MB, or in the iPhone HEVC format (some Androids can't play it),
+  // are re-recorded on this phone as a smaller standard video (MP4/H.264 where the phone can make it).
+  var canConvert = typeof MediaRecorder === 'function' && !!HTMLCanvasElement.prototype.captureStream;
+  function recMime(){
+    var list = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    for(var i = 0; i < list.length; i++) if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i];
+    return '';
+  }
+  // Looks for the HEVC marker in the start and end of the file (where the video's details are kept).
+  function isHevc(file){
+    function scan(b){ var a = new Uint8Array(b); for(var i = 0; i < a.length - 4; i++){ if(a[i] === 0x68 && (a[i+1] === 0x76 && a[i+2] === 0x63 && a[i+3] === 0x31 || a[i+1] === 0x65 && a[i+2] === 0x76 && a[i+3] === 0x31)) return true; } return false; }
+    var head = file.slice(0, 2 * 1048576), tail = file.slice(Math.max(0, file.size - 4 * 1048576));
+    return Promise.all([head.arrayBuffer(), tail.arrayBuffer()]).then(function(r){ return scan(r[0]) || scan(r[1]); }).catch(function(){ return false; });
+  }
+  function videoInfo(file){
+    return new Promise(function(res){
+      var u = URL.createObjectURL(file), v = document.createElement('video'), t = setTimeout(function(){ res({dur: 0}); }, 6000);
+      v.preload = 'metadata'; v.muted = true;
+      v.onloadedmetadata = function(){ clearTimeout(t); res({dur: isFinite(v.duration) ? v.duration : 0, w: v.videoWidth, h: v.videoHeight}); URL.revokeObjectURL(u); };
+      v.onerror = function(){ clearTimeout(t); res({dur: 0, bad: true}); URL.revokeObjectURL(u); };
+      v.src = u;
+    });
+  }
+  // Must start from a tap (phones only allow sound/playback from a tap).
+  function transcode(file, info, onProgress){
+    var mime = recMime(); if(!mime) return Promise.reject(new Error('This phone can\'t convert videos.'));
+    var u = URL.createObjectURL(file), v = document.createElement('video');
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    v.style.cssText = 'position:fixed;left:-9999px;top:0;width:4px;height:4px;opacity:0';
+    document.body.appendChild(v);
+    var AC = window.AudioContext || window.webkitAudioContext, ac = null, dest = null;
+    try { ac = new AC(); var srcNode = ac.createMediaElementSource(v); dest = ac.createMediaStreamDestination(); srcNode.connect(dest); if(ac.resume) ac.resume(); } catch(e){ ac = null; dest = null; v.muted = true; }
+    v.src = u;
+    var started = v.play();
+    var lock = null; try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ lock = l; }).catch(function(){}); } catch(e){}
+    return new Promise(function(res, rej){
+      var rec, chunks = [], stopped = false, failT = null;
+      function cleanup(){ try { v.pause(); } catch(e){} v.remove(); URL.revokeObjectURL(u); if(ac && ac.close) ac.close(); if(lock) try { lock.release(); } catch(e){} clearTimeout(failT); }
+      function fail(msg){ if(stopped) return; stopped = true; try { if(rec && rec.state !== 'inactive') rec.stop(); } catch(e){} cleanup(); rej(new Error(msg)); }
+      if(started && started.catch) started.catch(function(){ fail('Couldn\'t play the video to convert it. Try again.'); });
+      v.onerror = function(){ fail('This video can\'t be read on this phone.'); };
+      v.onloadedmetadata = function(){
+        var dur = isFinite(v.duration) && v.duration ? v.duration : info.dur, W = v.videoWidth, H = v.videoHeight;
+        if(!dur || !W) return fail('This video can\'t be read on this phone.');
+        var aBps = 96000, vBps = Math.max(600000, Math.min(6000000, Math.floor(23 * 1048576 * 8 / dur - aBps - 150000)));
+        var edge = vBps >= 4000000 ? 1920 : vBps >= 2000000 ? 1280 : 960, k = Math.min(1, edge / Math.max(W, H));
+        var c = document.createElement('canvas'); c.width = Math.round(W * k / 2) * 2; c.height = Math.round(H * k / 2) * 2;
+        var g = c.getContext('2d'), stream = c.captureStream(30);
+        if(dest) dest.stream.getAudioTracks().forEach(function(t){ stream.addTrack(t); });
+        try { rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: vBps, audioBitsPerSecond: aBps}); }
+        catch(e){ rec = new MediaRecorder(stream); }
+        rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function(){
+          if(stopped && !chunks.length) return; stopped = true; cleanup();
+          var type = (rec.mimeType || mime).split(';')[0];
+          res({blob: new Blob(chunks, {type: type}), type: type, w: c.width, h: c.height, dur: dur});
+        };
+        function draw(){
+          if(stopped) return;
+          g.drawImage(v, 0, 0, c.width, c.height);
+          onProgress(Math.min(1, v.currentTime / dur));
+          if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw); else requestAnimationFrame(draw);
+        }
+        v.onplaying = function(){ if(rec.state === 'inactive'){ g.drawImage(v, 0, 0, c.width, c.height); rec.start(1000); draw(); } };
+        v.onended = function(){ setTimeout(function(){ if(rec.state !== 'inactive') rec.stop(); }, 250); };
+        // Safety net if the phone stalls (e.g. screen locked)
+        failT = setTimeout(function(){ fail('Converting took too long. Keep this screen open and try again.'); }, (dur * 2.5 + 30) * 1000);
+      };
+    });
+  }
+  var pending = null; // video waiting for "Convert & upload"
+  function showConvert(file, why, info){
+    pending = {file: file, info: info};
+    $('vconv-t').textContent = why;
+    $('vconv-s').textContent = 'It will be resized and saved as a standard video that plays on every phone. This takes about ' + (info.dur ? mmss(info.dur) : 'as long as the video') + '. Keep this screen open.';
+    $('vconv').classList.remove('hidden');
+    $('pmsg').textContent = '';
+  }
+  function busy(on){ $('upl').classList.toggle('busy', on); $('uplv').classList.toggle('busy', on); }
+  function uploadVideo(file, type, meta){
+    var m = $('pmsg'); m.className = 'msg';
+    return sendVideo(file, type, meta, function(f){ m.textContent = 'Uploading video… ' + Math.round(f * 100) + '%'; }).then(function(d){
       m.textContent = 'Finishing…';
       var f = new FormData(); f.append('code', code); f.append('id', d.id); f.append('full', meta.full, 'poster.jpg'); f.append('thumb', meta.thumb, 'thumb.jpg');
       return fetch(API + '/videos/poster', {method: 'POST', body: f}).then(function(r){ return r.json(); }).then(function(x){ if(x.error) throw new Error(x.error); });
@@ -516,11 +592,50 @@ textarea{min-height:120px}
       if($('pnotify').checked) api('/photos/notify', {code: code, count: 1, kind: 'video', author: $('name').value.trim() || ls('atsoc-name') || ''}).catch(function(){});
       m.className = 'msg ok'; m.textContent = 'Video uploaded ✓' + (meta && meta.dur ? ' (' + mmss(meta.dur) + ')' : '');
       $('pnotify').checked = false; loadPhotos();
-    }).catch(function(e){
-      m.className = 'msg err'; m.textContent = e.message || 'Upload failed. Try again.';
-      if(/code/.test(e.message || '')) ls('atsoc-admin', null);
-    }).then(function(){ input.value = ''; $('upl').classList.remove('busy'); $('uplv').classList.remove('busy'); });
+    });
+  }
+  function videoError(e){
+    var m = $('pmsg'); m.className = 'msg err'; m.textContent = e.message || 'Upload failed. Try again.';
+    if(/code/.test(e.message || '')) ls('atsoc-admin', null);
+  }
+  $('vfile').addEventListener('change', function(){
+    var file = this.files && this.files[0], input = this, m = $('pmsg');
+    if(!file) return;
+    input.value = '';
+    $('vconv').classList.add('hidden'); pending = null;
+    if(!/^video\//.test(file.type || '') && !videoType(file)){ m.className = 'msg err'; m.textContent = 'That file isn\'t a video.'; return; }
+    busy(true); m.className = 'msg'; m.textContent = 'Checking video…';
+    Promise.all([isHevc(file), videoInfo(file)]).then(function(r){
+      var hevc = r[0], info = r[1], big = file.size > MAXV, type = videoType(file);
+      if(info.dur > 180){ throw new Error('This video is ' + mmss(info.dur) + ' long. Trim it to under 3 minutes in Photos (Edit), then try again.'); }
+      if(!big && !hevc && type){ // fits already: upload as it is
+        m.textContent = 'Preparing video…';
+        return videoPoster(file).then(function(pv){ return uploadVideo(file, type, pv); });
+      }
+      if(!canConvert || !recMime()){
+        if(big) throw new Error('This video is ' + (file.size / 1048576).toFixed(0) + ' MB and this phone can\'t shrink it. Trim it in Photos (Edit) or film in 1080p.');
+        m.textContent = 'Preparing video…'; // HEVC but can't convert: upload the original
+        return videoPoster(file).then(function(pv){ return uploadVideo(file, type || 'video/quicktime', pv); });
+      }
+      var why = big && hevc ? 'This video is ' + (file.size / 1048576).toFixed(0) + ' MB and in iPhone HEVC format.'
+        : big ? 'This video is ' + (file.size / 1048576).toFixed(0) + ' MB (the limit is 25 MB).'
+        : 'This video is in iPhone HEVC format, which some Android phones can\'t play.';
+      showConvert(file, why, info);
+    }).catch(videoError).then(function(){ busy(false); });
   });
+  $('vconv-go').addEventListener('click', function(){
+    if(!pending) return;
+    var job = pending, m = $('pmsg'), meta; pending = null;
+    $('vconv').classList.add('hidden'); busy(true); m.className = 'msg'; m.textContent = 'Converting… 0%';
+    // transcode() is started straight from this tap; the poster is taken from the converted video afterwards.
+    transcode(job.file, job.info, function(f){ m.textContent = 'Converting… ' + Math.round(f * 100) + '% (keep this screen open)'; }).then(function(out){
+      if(out.blob.size > MAXV) throw new Error('Even after converting it\'s ' + (out.blob.size / 1048576).toFixed(0) + ' MB. Trim the video in Photos (Edit) and try again.');
+      if(out.blob.size < 10000) throw new Error('Converting didn\'t work on this phone. Try a shorter clip.');
+      m.textContent = 'Converted to ' + (out.blob.size / 1048576).toFixed(1) + ' MB. Preparing…';
+      return videoPoster(out.blob).then(function(pv){ meta = pv; if(!meta.dur) meta.dur = out.dur; return uploadVideo(out.blob, out.type, meta); });
+    }).catch(videoError).then(function(){ busy(false); });
+  });
+  $('vconv-no').addEventListener('click', function(){ pending = null; $('vconv').classList.add('hidden'); });
 
   function uploadOne(file){
     return prepare(file).then(function(x){
