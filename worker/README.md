@@ -6,3 +6,10 @@ Comments and likes for the ATSOC FC app. Cloudflare deploys this folder automati
 - Service: https://atsoc-comments.aljaid-bahtiar.workers.dev
 - Database: Cloudflare D1 `atsoc-comments` (binding `DB`)
 - Remove a comment: `UPDATE comments SET hidden = 1 WHERE id = <id>;` in the D1 console
+
+## Announcements and notifications
+
+- **Post an announcement:** open https://atsocfc.github.io/#admin and enter the admin code (kept privately by the team admin; only its SHA-256 is stored in the D1 `config` table, key `admin_hash`). To change the code, store the SHA-256 of the new code (upper case) in `config.admin_hash`.
+- **Notifications** use Web Push. The private signing key is in D1 `config.vapid_jwk`; the public key is in `index.html` (`VAPID`). Phones' subscriptions are in `push_subs`.
+- **League alerts:** a cron trigger (see `wrangler.jsonc`) runs `league.js` every 3 hours and every 30 minutes on Sunday evenings. It notifies about new ATSOC results, kick-off/court/date changes, new fixtures and ladder moves. Last run: `GET /status`.
+- Remove an announcement: `UPDATE announcements SET hidden = 1 WHERE id = <id>;`

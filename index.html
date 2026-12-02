@@ -6,7 +6,7 @@
 <title>ATSOC FC</title>
 <meta name="description" content="ATSOC FC scores, ladder and fixtures">
 <meta name="theme-color" content="#0F1B2D">
-<meta name="app-version" content="2026-11-30.4">
+<meta name="app-version" content="2026-12-02.1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -262,6 +262,24 @@ nav button.on{color:var(--y)}
 .game .when{grid-column:1/-1;font-size:11px;color:var(--muted);text-align:center}
 .rdate{text-align:center;color:var(--muted);font-size:12px;padding:12px 14px 4px}
 .byes{text-align:center;color:var(--muted);font-size:12px;padding:10px 14px}
+.ann{background:var(--panel);border-radius:18px;padding:14px 16px;margin-bottom:14px;box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.55)}
+.ann-h{display:flex;justify-content:space-between;align-items:center;font:700 13px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--y)}
+.ann-x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;width:44px;height:36px;margin:-8px -12px -8px 0;cursor:pointer}
+.ann-b{font-size:16px;line-height:1.45;margin:6px 0 6px;white-space:pre-wrap;word-wrap:break-word}
+.ann-m{font-size:12px;color:var(--muted)}
+.ntf{background:var(--panel);border-radius:18px;padding:16px;margin:0 0 14px}
+.ntf b{display:block;font-size:15px;margin-bottom:4px}
+.ntf p{font-size:13px;color:var(--muted);line-height:1.45}
+.ntf-btns{display:flex;gap:8px;margin-top:12px;align-items:center}
+.ntf-on{border:0;background:var(--y);color:var(--dark);font:800 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer}
+.ntf-later,.lnk{border:0;background:none;color:var(--muted);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 6px;min-height:44px}
+footer .lnk{font-size:12px;padding:6px 4px;min-height:0}
+.adm-btn{display:block;width:100%;border:1px dashed var(--line);background:none;color:var(--light);font:600 14px Inter,sans-serif;border-radius:12px;padding:12px;margin:0 0 14px;cursor:pointer}
+.adm-note{font-size:12px;color:var(--muted);margin:10px 4px 0;line-height:1.5}
+.alist .al{background:var(--panel);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.alist .al b{display:block;font-size:14px;margin-bottom:3px}
+.alist .al div{font-size:14px;line-height:1.45;white-space:pre-wrap}
+.alist .al span{display:block;font-size:12px;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -325,7 +343,10 @@ nav button.on{color:var(--y)}
   document.querySelectorAll('nav button').forEach(function(b){
     b.addEventListener('click', function(){ history.replaceState(null,'','#'+b.dataset.v); show(b.dataset.v); });
   });
-  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+  window.addEventListener('hashchange', function(){
+    if(location.hash === '#admin'){ history.replaceState(null,'','#home'); show('home'); openAdmin(); return; }
+    show(location.hash.slice(1));
+  });
 
   // Dates
   var tz = 'Australia/Melbourne';
@@ -362,7 +383,7 @@ nav button.on{color:var(--y)}
     $('pos').innerHTML = me ? '<b>'+ord(me.pos)+'</b><span>on ladder</span>' : '';
 
     // HOME
-    var h = '<div class="team-photo"><img src="team.webp?v=3" alt="ATSOC FC team photo" width="1200" height="674"></div>';
+    var h = '<div id="ann-slot"></div><div id="notify-slot"></div><div class="team-photo"><img src="team.webp?v=3" alt="ATSOC FC team photo" width="1200" height="674"></div>';
     if(next){
       var o = next.home === US ? next.away : next.home, n = daysUntil(next.date);
       var byeBefore = upcoming[0] && isBye(upcoming[0]) && upcoming[0].round < next.round ? ' · Round '+upcoming[0].round+' is a bye' : '';
@@ -479,7 +500,8 @@ nav button.on{color:var(--y)}
 
     // FOOTER
     var checked = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-    $('foot').innerHTML = 'Updated '+esc(checked)+' · updates Sun night &amp; Mon–Wed mornings<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a>';
+    $('foot').innerHTML = 'Updated '+esc(checked)+' · checks the league every few hours<br>Source: <a href="'+esc(D.source)+'" target="_blank" rel="noopener">Social Sport</a> · <button type="button" class="lnk" id="all-ann">Announcements</button><br><span id="nf-foot"></span>';
+    drawAnn(); drawNotify();
   }
 
   function renderPhotos(){
@@ -878,6 +900,136 @@ nav button.on{color:var(--y)}
   $('pop').addEventListener('click', function(e){ if(e.target === this) closePop(); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && $('pop').classList.contains('on')) closePop(); });
 
+  // ---- Announcements & notifications ----
+  // Latest league check from the service (runs every few hours) – newer than data.json between updates.
+  function mergeLive(d, l){
+    if(!l || !l.checkedAt || !l.games || !l.games.length || !(l.checkedAt > d.checkedAt)) return d;
+    var rs = l.rounds || [];
+    d.games = d.games.filter(function(g){ return rs.indexOf(g.round) < 0; }).concat(l.games).sort(function(a,b){ return a.round - b.round; });
+    if(l.ladder && l.ladder.length) d.ladder = l.ladder;
+    d.rounds = Math.max.apply(null, [d.rounds].concat(rs));
+    d.checkedAt = l.checkedAt;
+    return d;
+  }
+  function ls(k, v){ try { if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
+  var ANN = [];
+  function loadAnn(){ api('/announcements').then(function(d){ ANN = (d && d.items) || []; drawAnn(); }).catch(function(){}); }
+  function drawAnn(){
+    var el = $('ann-slot'); if(!el) return;
+    var hid = +(ls('atsoc-ann-hide') || 0), week = Date.now() - 7 * 864e5;
+    var a = ANN.filter(function(x){ return x.kind === 'team' && x.id > hid && new Date(x.created_at).getTime() > week; })[0];
+    var h = a ? '<div class="ann" role="status"><div class="ann-h"><span>📣 Announcement</span><button type="button" class="ann-x" data-hide="'+a.id+'" aria-label="Hide this announcement">×</button></div><div class="ann-b">'+esc(a.body)+'</div><div class="ann-m">'+esc(a.author || '')+' · '+esc(ago(a.created_at))+'</div></div>' : '';
+    if(ls('atsoc-admin')) h += '<button type="button" class="adm-btn" id="adm-open">📣 Post an announcement</button>';
+    el.innerHTML = h;
+  }
+  $('v-home').addEventListener('click', function(e){
+    var x = e.target.closest('[data-hide]'); if(x){ ls('atsoc-ann-hide', x.dataset.hide); drawAnn(); return; }
+    if(e.target.closest('#adm-open')) openAdmin();
+    var on = e.target.closest('#ntf-on'); if(on) enablePush(on);
+    if(e.target.closest('#ntf-later')){ ls('atsoc-ntf-later', String(Date.now() + 14 * 864e5)); drawNotify(); }
+  });
+  $('foot').addEventListener('click', function(e){
+    if(e.target.closest('#all-ann')) openAllAnn();
+    if(e.target.closest('#nf-offbtn')) disablePush();
+    if(e.target.closest('#nf-onbtn')){ ls('atsoc-ntf-later', null); show('home'); drawNotify(); var c = $('notify-slot'); if(c) c.scrollIntoView({block:'center'}); }
+  });
+  function openAllAnn(){
+    var items = ANN.length ? ANN.map(function(a){
+      return '<div class="al"><b>'+esc(a.kind === 'team' ? '📣 ' + (a.author || 'Team') : a.title)+'</b><div>'+esc(a.body)+'</div><span>'+esc(ago(a.created_at))+'</span></div>';
+    }).join('') : '<div class="card empty">No announcements in the last 30 days.</div>';
+    openSheet('Announcements', '<div class="alist">' + items + '</div>');
+  }
+  function openAdmin(){
+    var saved = ls('atsoc-admin') || '';
+    openSheet('Team announcement', '<form class="cform" id="adm-form" novalidate>'
+      + (saved ? '' : '<input id="adm-code" placeholder="Admin code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Admin code">')
+      + '<input id="adm-name" maxlength="30" placeholder="Your name" value="'+esc(myName())+'" aria-label="Your name">'
+      + '<textarea id="adm-body" maxlength="500" rows="4" placeholder="e.g. Game moved to 6pm this Sunday. Bring white shirts." aria-label="Announcement"></textarea>'
+      + '<div class="crow"><span class="cerr" id="adm-err" role="status"></span><button class="cpost" type="submit">Send to team</button></div></form>'
+      + '<p class="adm-note">Everyone who turned notifications on gets this straight away. It also shows at the top of the Home screen for 7 days.'
+      + (saved ? ' <button type="button" class="lnk" id="adm-forget" style="font-size:12px;padding:4px;min-height:0">Remove admin from this phone</button>' : '') + '</p>');
+    var f = $('adm-form');
+    if($('adm-forget')) $('adm-forget').addEventListener('click', function(){ ls('atsoc-admin', null); closeSheet(); drawAnn(); toast('Admin removed from this phone'); });
+    f.addEventListener('submit', function(e){
+      e.preventDefault();
+      var code = saved || ($('adm-code').value || '').trim(), name = $('adm-name').value.trim(), body = $('adm-body').value.trim(), err = $('adm-err');
+      if(!code){ err.textContent = 'Enter the admin code'; $('adm-code').focus(); return; }
+      if(!name){ err.textContent = 'Add your name'; $('adm-name').focus(); return; }
+      if(!body){ err.textContent = 'Write the announcement'; $('adm-body').focus(); return; }
+      var btn = f.querySelector('.cpost'); btn.disabled = true; err.textContent = 'Sending…';
+      api('/announce', {code: code, author: name, body: body}).then(function(d){
+        if(d.error){ err.textContent = d.error; if(/code/.test(d.error)){ ls('atsoc-admin', null); } return; }
+        ls('atsoc-admin', code); saveName(name);
+        closeSheet(); loadAnn();
+        toast(d.total ? 'Sent to ' + d.sent + ' phone' + (d.sent === 1 ? '' : 's') : 'Posted (no phones have notifications on yet)');
+      }).catch(function(){ err.textContent = 'No connection. Try again.'; }).then(function(){ btn.disabled = false; });
+    });
+  }
+
+  // Push notifications (phones that allow them). On iPhone this needs the app added to the Home Screen.
+  var VAPID = 'BJzrGE97F2i9ZGtluqV9i34Wc8uYcPeDD6JQy5ZJJwE_M1AADtM2fjjWW8X2dMfxRkE2QaGZFbrHVZMhY4ckWD8';
+  var canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var pushOn = false, pushReady = false;
+  function keyBytes(s){ var b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g,'+').replace(/_/g,'/')), a = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      return reg.pushManager ? reg.pushManager.getSubscription() : null;
+    }).then(function(sub){
+      pushOn = !!sub && Notification.permission === 'granted';
+      // Refresh the saved subscription about once a week (keeps the name up to date).
+      if(pushOn && Date.now() - +(ls('atsoc-push-sync') || 0) > 7 * 864e5){
+        api('/push/subscribe', {sub: sub.toJSON(), device: DEVICE, name: myName()}).then(function(d){ if(!d.error) ls('atsoc-push-sync', String(Date.now())); }).catch(function(){});
+      }
+    }).catch(function(){}).then(function(){ pushReady = true; drawNotify(); });
+    navigator.serviceWorker.addEventListener('message', function(e){
+      var u = e.data && e.data.url; if(!u) return;
+      var h = u.split('#')[1]; if(h){ history.replaceState(null,'','#'+h); show(h); }
+      load(false);
+    });
+  } else pushReady = true;
+  function drawNotify(){
+    var el = $('notify-slot'), ft = $('nf-foot');
+    if(ft){
+      ft.innerHTML = !canPush ? '' : pushOn ? '🔔 Notifications on · <button type="button" class="lnk" id="nf-offbtn">Turn off</button>'
+        : Notification.permission === 'denied' ? '🔕 Notifications are blocked in your phone settings'
+        : '🔕 Notifications off · <button type="button" class="lnk" id="nf-onbtn">Turn on</button>';
+    }
+    if(!el || !pushReady) return;
+    var later = +(ls('atsoc-ntf-later') || 0) > Date.now(), h = '';
+    if(canPush && !pushOn && Notification.permission !== 'denied' && !later){
+      h = '<div class="ntf"><b>🔔 Get notified</b><p>Team announcements, full-time results and kick-off time changes, straight to your phone.</p>'
+        + '<div class="ntf-btns"><button type="button" class="ntf-on" id="ntf-on">Turn on</button><button type="button" class="ntf-later" id="ntf-later">Not now</button></div></div>';
+    } else if(!canPush && isIOS && !standalone && !later){
+      h = '<div class="ntf"><b>🔔 Want notifications?</b><p>On iPhone, add the app to your Home Screen first: tap the Share button, then <b style="display:inline;font-size:13px">Add to Home Screen</b>. Open ATSOC FC from your Home Screen and tap Turn on.</p>'
+        + '<div class="ntf-btns"><button type="button" class="ntf-later" id="ntf-later">Not now</button></div></div>';
+    }
+    el.innerHTML = h;
+  }
+  function enablePush(btn){
+    btn.disabled = true;
+    var asked = Notification.requestPermission();
+    Promise.resolve(asked).then(function(p){
+      if(p !== 'granted'){ toast(p === 'denied' ? 'Notifications blocked' : 'Notifications not turned on'); drawNotify(); return; }
+      return navigator.serviceWorker.ready.then(function(reg){
+        return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes(VAPID)}); });
+      }).then(function(sub){
+        return api('/push/subscribe', {sub: sub.toJSON(), device: DEVICE, name: myName(), welcome: true});
+      }).then(function(d){
+        if(d.error) throw new Error(d.error);
+        pushOn = true; ls('atsoc-push-sync', String(Date.now())); drawNotify(); toast('Notifications on 🔔');
+      });
+    }).catch(function(){ toast('Couldn\'t turn on notifications. Try again.'); }).then(function(){ btn.disabled = false; });
+  }
+  function disablePush(){
+    navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){
+      if(!sub) return;
+      var ep = sub.endpoint;
+      return sub.unsubscribe().then(function(){ return api('/push/unsubscribe', {endpoint: ep}); });
+    }).catch(function(){}).then(function(){ pushOn = false; ls('atsoc-ntf-later', String(Date.now() + 365 * 864e5)); drawNotify(); toast('Notifications off'); });
+  }
+
   function toast(t){ var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('on'); }, 2500); }
   var loading = false, wantPop = true, hiddenAt = 0;
   function load(manual){
@@ -885,12 +1037,19 @@ nav button.on{color:var(--y)}
     var btn = $('refresh'); btn.classList.add('spin');
     var first = !D, cur = (document.querySelector('.view.on') || {id:'v-home'}).id.slice(2);
     var photos = fetch('photos.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : {photos:[]}; }).catch(function(){ return {photos:[]}; });
+    var live = Promise.race([
+      fetch(API + '/recent', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
+      new Promise(function(res){ setTimeout(function(){ res(null); }, 4000); })
+    ]);
+    loadAnn();
     fetch('data.json?t=' + Date.now(), {cache:'no-store'})
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
       .then(function(d){ return photos.then(function(p){ PH = (p && p.photos) || []; return d; }); })
+      .then(function(d){ return live.then(function(l){ return mergeLive(d, l); }); })
       .then(function(d){
         var changed = !D || d.checkedAt !== D.checkedAt;
         D = d; render(); show(first ? (location.hash.slice(1) || 'home') : cur);
+        if(first && location.hash === '#admin'){ history.replaceState(null,'','#home'); show('home'); openAdmin(); }
         if(wantPop){ wantPop = false; showPopup(/[?&]celebrate=1/.test(location.search) ? 'result' : /[?&]boost=1/.test(location.search) ? 'next' : null); }
         if(manual){
           var when = new Date(D.checkedAt).toLocaleString('en-AU',{timeZone:tz,weekday:'short',hour:'numeric',minute:'2-digit'});
