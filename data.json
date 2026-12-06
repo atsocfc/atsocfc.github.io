@@ -3,7 +3,7 @@
  "league": "Futsal · Sunday Mens Yellow · Spring 26/27",
  "venue": "Bundoora",
  "source": "https://socialsport.leagueup.com/fixtures_results/2954?venue_id=38",
- "checkedAt": "2026-12-03T01:56:08.210Z",
+ "checkedAt": "2026-12-06T10:36:05.205Z",
  "rounds": 12,
  "games": [
   {
@@ -340,11 +340,11 @@
    "round": 7,
    "date": "2026-12-06",
    "time": "04:40 PM",
-   "court": "Court 2",
+   "court": "Court 3",
    "home": "CHUD FC",
    "away": "Colombia FC",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 0,
+   "awayScore": 5
   },
   {
    "round": 7,
@@ -353,8 +353,8 @@
    "court": "Court 3",
    "home": "ATSOC FC",
    "away": "The Misfits",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 5,
+   "awayScore": 3
   },
   {
    "round": 7,
@@ -363,8 +363,8 @@
    "court": "Court 3",
    "home": "Bral FC",
    "away": "Man Chesthair United",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 1,
+   "awayScore": 1
   },
   {
    "round": 7,
@@ -373,8 +373,8 @@
    "court": "Court 1",
    "home": "BBC",
    "away": "Small PP Club",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 5,
+   "awayScore": 0
   },
   {
    "round": 7,
@@ -383,8 +383,8 @@
    "court": "Court 3",
    "home": "Creamy Dreamy FC",
    "away": "It Just Got Messi",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 6,
+   "awayScore": 3
   },
   {
    "round": 7,
@@ -393,8 +393,8 @@
    "court": "Court 3",
    "home": "Moneyball FC",
    "away": "Helicopter Spritz",
-   "homeScore": null,
-   "awayScore": null
+   "homeScore": 7,
+   "awayScore": 3
   },
   {
    "round": 7,
@@ -410,7 +410,7 @@
    "round": 8,
    "date": "2026-12-13",
    "time": "04:40 PM",
-   "court": "Court 2",
+   "court": "Court 3",
    "home": "ATSOC FC",
    "away": "Blue Ballers",
    "homeScore": null,
@@ -760,32 +760,45 @@
  "ladder": [
   {
    "pos": 1,
-   "team": "It Just Got Messi",
-   "P": 6,
-   "W": 4,
-   "L": 2,
-   "D": 0,
-   "B": 0,
-   "F": 31,
-   "A": 20,
-   "SD": 11,
-   "PTS": 12
-  },
-  {
-   "pos": 2,
    "team": "ATSOC FC",
-   "P": 5,
-   "W": 4,
+   "P": 6,
+   "W": 5,
    "L": 1,
    "D": 0,
    "B": 1,
+   "F": 32,
+   "A": 24,
+   "SD": 8,
+   "PTS": 15
+  },
+  {
+   "pos": 2,
+   "team": "Colombia FC",
+   "P": 6,
+   "W": 4,
+   "L": 1,
+   "D": 1,
+   "B": 1,
    "F": 27,
-   "A": 21,
-   "SD": 6,
-   "PTS": 12
+   "A": 19,
+   "SD": 8,
+   "PTS": 13
   },
   {
    "pos": 3,
+   "team": "It Just Got Messi",
+   "P": 7,
+   "W": 4,
+   "L": 3,
+   "D": 0,
+   "B": 0,
+   "F": 34,
+   "A": 26,
+   "SD": 8,
+   "PTS": 12
+  },
+  {
+   "pos": 4,
    "team": "Blue Ballers",
    "P": 6,
    "W": 3,
@@ -798,120 +811,120 @@
    "PTS": 11
   },
   {
-   "pos": 4,
-   "team": "Colombia FC",
+   "pos": 5,
+   "team": "Bral FC",
+   "P": 7,
+   "W": 3,
+   "L": 2,
+   "D": 2,
+   "B": 0,
+   "F": 24,
+   "A": 23,
+   "SD": 1,
+   "PTS": 11
+  },
+  {
+   "pos": 6,
+   "team": "Creamy Dreamy FC",
    "P": 5,
    "W": 3,
    "L": 1,
    "D": 1,
-   "B": 1,
-   "F": 22,
-   "A": 19,
-   "SD": 3,
-   "PTS": 10
-  },
-  {
-   "pos": 5,
-   "team": "Bral FC",
-   "P": 6,
-   "W": 3,
-   "L": 2,
-   "D": 1,
    "B": 0,
    "F": 23,
-   "A": 22,
-   "SD": 1,
+   "A": 18,
+   "SD": 5,
    "PTS": 10
-  },
-  {
-   "pos": 6,
-   "team": "The Misfits",
-   "P": 6,
-   "W": 2,
-   "L": 3,
-   "D": 1,
-   "B": 0,
-   "F": 36,
-   "A": 24,
-   "SD": 12,
-   "PTS": 7
   },
   {
    "pos": 7,
-   "team": "Creamy Dreamy FC",
-   "P": 4,
+   "team": "The Misfits",
+   "P": 7,
    "W": 2,
-   "L": 1,
+   "L": 4,
    "D": 1,
    "B": 0,
-   "F": 17,
-   "A": 15,
-   "SD": 2,
+   "F": 39,
+   "A": 29,
+   "SD": 10,
    "PTS": 7
   },
   {
    "pos": 8,
-   "team": "Man Chesthair United",
-   "P": 3,
-   "W": 1,
-   "L": 1,
-   "D": 1,
-   "B": 0,
-   "F": 11,
-   "A": 9,
-   "SD": 2,
-   "PTS": 4
-  },
-  {
-   "pos": 9,
-   "team": "Helicopter Spritz",
-   "P": 6,
-   "W": 1,
-   "L": 4,
-   "D": 1,
-   "B": 0,
-   "F": 20,
-   "A": 33,
-   "SD": -13,
-   "PTS": 4
-  },
-  {
-   "pos": 10,
    "team": "Moneyball FC",
-   "P": 5,
-   "W": 1,
+   "P": 6,
+   "W": 2,
    "L": 4,
    "D": 0,
    "B": 1,
-   "F": 20,
-   "A": 25,
+   "F": 27,
+   "A": 28,
+   "SD": -1,
+   "PTS": 6
+  },
+  {
+   "pos": 9,
+   "team": "Man Chesthair United",
+   "P": 4,
+   "W": 1,
+   "L": 1,
+   "D": 2,
+   "B": 0,
+   "F": 12,
+   "A": 10,
+   "SD": 2,
+   "PTS": 5
+  },
+  {
+   "pos": 10,
+   "team": "Helicopter Spritz",
+   "P": 7,
+   "W": 1,
+   "L": 5,
+   "D": 1,
+   "B": 0,
+   "F": 23,
+   "A": 40,
+   "SD": -17,
+   "PTS": 4
+  },
+  {
+   "pos": 11,
+   "team": "BBC",
+   "P": 2,
+   "W": 1,
+   "L": 1,
+   "D": 0,
+   "B": 0,
+   "F": 6,
+   "A": 11,
    "SD": -5,
    "PTS": 3
   },
   {
-   "pos": 11,
+   "pos": 12,
    "team": "CHUD FC",
-   "P": 5,
+   "P": 6,
    "W": 1,
-   "L": 4,
+   "L": 5,
    "D": 0,
    "B": 1,
    "F": 15,
-   "A": 37,
-   "SD": -22,
+   "A": 42,
+   "SD": -27,
    "PTS": 3
   },
   {
-   "pos": 12,
-   "team": "BBC",
+   "pos": 13,
+   "team": "Small PP Club",
    "P": 1,
    "W": 0,
    "L": 1,
    "D": 0,
    "B": 0,
-   "F": 1,
-   "A": 11,
-   "SD": -10,
+   "F": 0,
+   "A": 5,
+   "SD": -5,
    "PTS": 0
   }
  ]
