@@ -3,7 +3,7 @@
  "league": "Futsal · Sunday Mens Yellow · Spring 26/27",
  "venue": "Bundoora",
  "source": "https://socialsport.leagueup.com/fixtures_results/2954?venue_id=38",
- "checkedAt": "2026-12-07T23:11:03.252Z",
+ "checkedAt": "2026-12-08T08:07:33.933Z",
  "rounds": 12,
  "games": [
   {
@@ -900,32 +900,6 @@
    "A": 11,
    "SD": -5,
    "PTS": 3
-  },
-  {
-   "pos": 12,
-   "team": "CHUD FC",
-   "P": 6,
-   "W": 1,
-   "L": 5,
-   "D": 0,
-   "B": 1,
-   "F": 15,
-   "A": 42,
-   "SD": -27,
-   "PTS": 3
-  },
-  {
-   "pos": 13,
-   "team": "Small PP Club",
-   "P": 1,
-   "W": 0,
-   "L": 1,
-   "D": 0,
-   "B": 0,
-   "F": 0,
-   "A": 5,
-   "SD": -5,
-   "PTS": 0
   }
  ]
 }
