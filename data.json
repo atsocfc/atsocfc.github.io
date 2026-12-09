@@ -3,7 +3,7 @@
  "league": "Futsal · Sunday Mens Yellow · Spring 26/27",
  "venue": "Bundoora",
  "source": "https://socialsport.leagueup.com/fixtures_results/2954?venue_id=38",
- "checkedAt": "2026-12-08T23:10:56.011Z",
+ "checkedAt": "2026-12-09T07:05:12.217Z",
  "rounds": 12,
  "games": [
   {
@@ -45,16 +45,6 @@
    "away": "It Just Got Messi",
    "homeScore": 2,
    "awayScore": 3
-  },
-  {
-   "round": 1,
-   "date": "2026-10-25",
-   "time": "",
-   "court": "",
-   "home": "CHUD FC",
-   "away": "BYE",
-   "homeScore": null,
-   "awayScore": null
   },
   {
    "round": 2,
@@ -409,16 +399,6 @@
   {
    "round": 8,
    "date": "2026-12-13",
-   "time": "04:40 PM",
-   "court": "Court 3",
-   "home": "ATSOC FC",
-   "away": "Blue Ballers",
-   "homeScore": null,
-   "awayScore": null
-  },
-  {
-   "round": 8,
-   "date": "2026-12-13",
    "time": "05:20 PM",
    "court": "Court 3",
    "home": "Moneyball FC",
@@ -441,8 +421,8 @@
    "date": "2026-12-13",
    "time": "06:40 PM",
    "court": "Court 3",
-   "home": "CHUD FC",
-   "away": "It Just Got Messi",
+   "home": "ATSOC FC",
+   "away": "Blue Ballers",
    "homeScore": null,
    "awayScore": null
   },
@@ -451,7 +431,7 @@
    "date": "2026-12-13",
    "time": "07:20 PM",
    "court": "Court 1",
-   "home": "BBC",
+   "home": "It Just Got Messi",
    "away": "The Misfits",
    "homeScore": null,
    "awayScore": null
@@ -462,7 +442,7 @@
    "time": "07:20 PM",
    "court": "Court 3",
    "home": "Creamy Dreamy FC",
-   "away": "Small PP Club",
+   "away": "BBC",
    "homeScore": null,
    "awayScore": null
   },
@@ -479,20 +459,10 @@
   {
    "round": 9,
    "date": "2027-01-10",
-   "time": "04:40 PM",
-   "court": "Court 2",
-   "home": "Colombia FC",
-   "away": "Creamy Dreamy FC",
-   "homeScore": null,
-   "awayScore": null
-  },
-  {
-   "round": 9,
-   "date": "2027-01-10",
    "time": "05:20 PM",
    "court": "Court 1",
-   "home": "Small PP Club",
-   "away": "It Just Got Messi",
+   "home": "Colombia FC",
+   "away": "Creamy Dreamy FC",
    "homeScore": null,
    "awayScore": null
   },
@@ -511,7 +481,7 @@
    "date": "2027-01-10",
    "time": "06:00 PM",
    "court": "Court 3",
-   "home": "CHUD FC",
+   "home": "It Just Got Messi",
    "away": "Bral FC",
    "homeScore": null,
    "awayScore": null
@@ -559,16 +529,6 @@
   {
    "round": 10,
    "date": "2027-01-17",
-   "time": "04:40 PM",
-   "court": "Court 2",
-   "home": "Moneyball FC",
-   "away": "Small PP Club",
-   "homeScore": null,
-   "awayScore": null
-  },
-  {
-   "round": 10,
-   "date": "2027-01-17",
    "time": "05:20 PM",
    "court": "Court 3",
    "home": "Colombia FC",
@@ -582,7 +542,7 @@
    "time": "06:00 PM",
    "court": "Court 3",
    "home": "The Misfits",
-   "away": "It Just Got Messi",
+   "away": "Moneyball FC",
    "homeScore": null,
    "awayScore": null
   },
@@ -601,7 +561,7 @@
    "date": "2027-01-17",
    "time": "07:20 PM",
    "court": "Court 3",
-   "home": "CHUD FC",
+   "home": "It Just Got Messi",
    "away": "Man Chesthair United",
    "homeScore": null,
    "awayScore": null
@@ -613,16 +573,6 @@
    "court": "",
    "home": "Creamy Dreamy FC",
    "away": "BYE",
-   "homeScore": null,
-   "awayScore": null
-  },
-  {
-   "round": 11,
-   "date": "2027-01-24",
-   "time": "04:40 PM",
-   "court": "Court 2",
-   "home": "The Misfits",
-   "away": "Bral FC",
    "homeScore": null,
    "awayScore": null
   },
@@ -641,8 +591,8 @@
    "date": "2027-01-24",
    "time": "06:00 PM",
    "court": "Court 1",
-   "home": "BBC",
-   "away": "CHUD FC",
+   "home": "The Misfits",
+   "away": "Bral FC",
    "homeScore": null,
    "awayScore": null
   },
@@ -652,7 +602,7 @@
    "time": "06:00 PM",
    "court": "Court 3",
    "home": "Helicopter Spritz",
-   "away": "Small PP Club",
+   "away": "ATSOC FC",
    "homeScore": null,
    "awayScore": null
   },
@@ -662,7 +612,7 @@
    "time": "06:40 PM",
    "court": "Court 3",
    "home": "Colombia FC",
-   "away": "ATSOC FC",
+   "away": "BBC",
    "homeScore": null,
    "awayScore": null
   },
@@ -683,16 +633,6 @@
    "court": "",
    "home": "Man Chesthair United",
    "away": "BYE",
-   "homeScore": null,
-   "awayScore": null
-  },
-  {
-   "round": 12,
-   "date": "2027-01-31",
-   "time": "04:40 PM",
-   "court": "Court 2",
-   "home": "Blue Ballers",
-   "away": "Man Chesthair United",
    "homeScore": null,
    "awayScore": null
   },
@@ -721,8 +661,8 @@
    "date": "2027-01-31",
    "time": "06:00 PM",
    "court": "Court 3",
-   "home": "Colombia FC",
-   "away": "Small PP Club",
+   "home": "Blue Ballers",
+   "away": "Man Chesthair United",
    "homeScore": null,
    "awayScore": null
   },
@@ -732,7 +672,7 @@
    "time": "06:40 PM",
    "court": "Court 3",
    "home": "The Misfits",
-   "away": "CHUD FC",
+   "away": "Colombia FC",
    "homeScore": null,
    "awayScore": null
   },
