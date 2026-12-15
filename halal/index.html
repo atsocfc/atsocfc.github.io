@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halal check</title>
+<meta name="description" content="Scan a food barcode, photograph the label or paste the ingredients to check for halal certification and non-halal or doubtful ingredients.">
+<meta name="theme-color" content="#0b4d3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Halal check">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Halal check">
+<meta property="og:description" content="Scan a barcode or photograph the label to check if food is halal.">
+<meta property="og:image" content="https://atsocfc.github.io/halal/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1310);--ink:light-dark(#14201b,#e6efe9);--mute:light-dark(#55645d,#9fb1a8);--line:light-dark(#dfe6e2,#22312b);--card:light-dark(#f4f7f5,#121d19);--g:#0b4d3c;--gi:light-dark(#0b4d3c,#5fc9a4);--acc:#f0a202;--doubt:light-dark(#a96400,#f0a202);--bad:light-dark(#b8222a,#ff6b6f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:24px 0 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:clamp(34px,6vw,50px);font-weight:800;letter-spacing:-.01em}
+#share{background:rgba(255,255,255,.14);color:#fff;flex:none}
+header p{margin:8px 0 16px;max-width:62ch;color:#d5ebe2}
+.legend{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.1);border-radius:99px;padding:4px 12px 4px 8px;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.d-cert{background:#3fd0a0}.d-ok{background:#7ee0a5}.d-doubt{background:var(--acc)}.d-haram{background:#ff6b6f}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top"><h1>Halal check</h1><button id="share">Share app</button></div>
+  <p>Scan a barcode, photograph the label or paste the ingredients. The app looks for a halal certification, then checks every ingredient and E-number.</p>
+  <ul class="legend">
+   <li><span class="dot d-cert"></span>Halal certified</li>
+   <li><span class="dot d-ok"></span>No concerns found</li>
+   <li><span class="dot d-doubt"></span>Doubtful (mashbooh)</li>
+   <li><span class="dot d-haram"></span>Non-Halal ingredient</li>
+  </ul>
+ </div>
+</header>
+
+<style>
+main{padding:24px 0 8px}
+.grid{display:grid;gap:22px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
+.panel{background:var(--card);border-radius:16px;padding:18px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:light-dark(#e6ece9,#0b1310);border-radius:12px;padding:5px;margin-bottom:16px}
+.tabs button{background:transparent;color:var(--ink);padding:0 6px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--g);color:#fff}
+.pane h2{font-size:22px;margin-bottom:6px}
+.hint{color:var(--mute);font-size:15px;margin:0 0 14px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;background:var(--g);color:#fff;font-size:18px;border-radius:14px;cursor:pointer;font-weight:600}
+.big svg{width:28px;height:28px;flex:none}
+.alt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:10px;border-radius:12px;border:1.5px solid var(--gi);color:var(--gi);font-weight:600;cursor:pointer}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0 10px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 160px}
+input[type=text],textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:150px;resize:vertical}
+.sec{background:var(--acc);color:#1d1300}
+.ghost{background:transparent;color:var(--gi);border:1.5px solid currentColor}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+#scanBox{margin-top:12px;display:grid;gap:10px}
+#reader{border-radius:14px;overflow:hidden;background:#000;min-height:200px}
+#reader video{width:100%!important;height:auto!important;display:block}
+</style>
+<main class="wrap">
+ <div class="grid">
+  <section class="panel" aria-label="Check a product">
+   <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-p="p-bar">Barcode</button>
+    <button role="tab" aria-selected="false" data-p="p-pic">Label photo</button>
+    <button role="tab" aria-selected="false" data-p="p-txt">Paste list</button>
+   </div>
+
+   <div class="pane" id="p-bar" role="tabpanel">
+    <h2>Scan a barcode</h2>
+    <p class="hint">Point your camera at the barcode. The app looks the product up in the free Open Food Facts database, then checks its ingredients and labels.</p>
+    <button class="big" id="scanBtn">
+     <svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><rect x="2" y="5" width="2" height="18"/><rect x="6" y="5" width="1" height="18"/><rect x="9" y="5" width="3" height="18"/><rect x="14" y="5" width="1" height="18"/><rect x="17" y="5" width="2" height="18"/><rect x="21" y="5" width="1" height="18"/><rect x="24" y="5" width="2" height="18"/></svg>
+     Scan with camera
+    </button>
+    <div id="scanBox" hidden>
+     <div id="reader"></div>
+     <button class="ghost" id="scanStop">Cancel scanning</button>
+    </div>
+    <label class="alt" for="barFile" tabindex="0">Or use a photo of the barcode</label>
+    <input type="file" id="barFile" accept="image/*" hidden>
+    <div id="qrfile" hidden></div>
+    <div class="or">or type the number</div>
+    <form class="row" id="barForm">
+     <input type="text" id="barNum" inputmode="numeric" autocomplete="off" placeholder="e.g. 9300605000000" aria-label="Barcode number">
+     <button class="sec" type="submit">Look up</button>
+    </form>
+   </div>
+
+   <div class="pane" id="p-pic" role="tabpanel" hidden>
+    <h2>Photograph the ingredients</h2>
+    <p class="hint">For products that aren’t in the database. Take a close, flat, well-lit photo of the ingredients list. The text is read on your phone — nothing is uploaded.</p>
+    <label class="big" for="picFile" tabindex="0">
+     <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h4l2-3h8l2 3h4v13H4z"/><circle cx="14" cy="15" r="4.5"/></svg>
+     Take or choose photo
+    </label>
+    <input type="file" id="picFile" accept="image/*" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+    <div id="picMore" hidden>
+     <input type="text" id="picName" placeholder="Product name (optional)" aria-label="Product name">
+     <div style="height:10px"></div>
+     <button class="sec" id="picGo">Read and check</button>
+    </div>
+   </div>
+
+   <div class="pane" id="p-txt" role="tabpanel" hidden>
+    <h2>Paste the ingredients</h2>
+    <p class="hint">Works instantly. Copy the list from a shop’s website, type it in, or fix the text read from a photo.</p>
+    <input type="text" id="pName" placeholder="Product name (optional)" aria-label="Product name">
+    <div style="height:8px"></div>
+    <textarea id="ing" aria-label="Ingredients">Sugar, glucose syrup (from wheat), water, gelatine, acidity regulator (330), flavours, colours (120, 133), glazing agent (903), emulsifier (471)</textarea>
+    <div style="height:10px"></div>
+    <button class="sec" id="saveTxt">Save to history</button>
+   </div>
+  </section>
+
+<style>
+.res{border-radius:16px;overflow:hidden;border:1.5px solid var(--line)}
+.vb{padding:18px 20px;color:#fff}
+.vb h2{font-size:clamp(26px,4vw,34px);font-weight:800}
+.vb p{margin:6px 0 0;color:rgba(255,255,255,.9)}
+.v-cert .vb{background:#0b6b4f}.v-ok .vb{background:#1d7f47}.v-doubt .vb{background:#a96400}.v-haram .vb{background:#b8222a}.v-conflict .vb{background:#8a3a00}.v-none .vb{background:#4a5852}
+.rb{padding:18px 20px;display:grid;gap:14px}
+.ph{display:flex;gap:14px;align-items:center}
+.ph img{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#fff;flex:none}
+.rb h3{font-size:22px}
+.meta{color:var(--mute);font-size:14px;margin:4px 0 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:1px 8px;background:var(--card);color:var(--mute)}
+.mark{border-radius:10px;padding:10px 12px;font-weight:600;background:var(--card);margin:0}
+.mark small{display:block;font-weight:400;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;margin:0}
+.chk input{width:22px;height:22px;accent-color:var(--g);flex:none}
+.finds{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.finds li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start}
+.finds .dot{margin-top:6px}
+.finds b{font-weight:800}
+.finds small{display:block;color:var(--mute);font-size:14px}
+.lv-red{background:var(--bad)}.lv-amber{background:var(--doubt)}
+.ingt{font-size:15px;background:var(--card);border-radius:10px;padding:12px 14px;margin:0}
+mark{border-radius:4px;padding:0 2px;color:inherit}
+mark.red{background:light-dark(#ffd3d5,#5a1a1d)}mark.amber{background:light-dark(#ffe6b0,#4d3a08)}
+.lab{font-size:13px;color:var(--mute);margin:0 0 8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.rb a{color:var(--gi)}
+.busy{border:1.5px dashed var(--line);border-radius:16px;padding:28px 20px;display:grid;gap:14px;justify-items:start}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--g);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{border-radius:16px;padding:18px 20px;background:var(--card);border-left:6px solid var(--doubt)}
+</style>
+  <section id="out" aria-live="polite"></section>
+ </div>
+</main>
+
+<style>
+.band{padding-block:30px}
+.band h2{font-size:28px;margin-bottom:6px}
+.band .hint{max-width:70ch}
+.rules{display:grid;gap:4px;margin-top:12px}
+@media(min-width:760px){.rules{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
+.rules .chk{align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.rules .chk input{margin-top:2px}
+.rules small{display:block;color:var(--mute);font-size:14px}
+.hist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.hist li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px}
+.hist .nm{font-weight:600;background:none;color:var(--ink);text-align:start;padding:0;min-height:44px;border-radius:6px;overflow-wrap:anywhere}
+.hist .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.hist .x{background:transparent;color:var(--mute);padding:0 12px}
+.steps{display:grid;gap:12px;margin-top:12px}
+@media(min-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.steps div{background:var(--card);border-radius:12px;padding:14px 16px}
+.steps b{display:block;margin-bottom:4px}
+</style>
+<section class="band wrap" aria-labelledby="rulesH">
+ <h2 id="rulesH">Your rules</h2>
+ <p class="hint">Scholars differ on some ingredients. Set how strict the checker should be; results update straight away.</p>
+ <div class="rules" id="rules"></div>
+</section>
+
+<section class="band wrap" aria-labelledby="histH" style="padding-top:0">
+ <h2 id="histH">History</h2>
+ <p class="hint" id="histMsg">Products you check are saved on this phone only, with your own OK or avoid mark.</p>
+ <ul class="hist" id="hist"></ul>
+</section>
+
+<section class="band wrap" aria-labelledby="instH" style="padding-top:0">
+ <h2 id="instH">Add it to your home screen</h2>
+ <div class="steps">
+  <div><b>iPhone (Safari)</b>Tap Share (the square with an arrow), then <em>Add to Home Screen</em>.</div>
+  <div><b>Android (Chrome)</b>Tap the ⋮ menu, then <em>Add to Home screen</em> or <em>Install app</em>.</div>
+ </div>
+</section>
+
+<style>
+.guide{background:var(--g);color:#fff;margin-top:10px}
+.guide .hint{color:#cfe6dc}
+.cols{display:grid;gap:22px;margin-top:14px}
+@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols h3{font-size:19px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cols ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.cols li{background:rgba(255,255,255,.08);border-radius:10px;padding:9px 12px;font-size:15px}
+.cols li small{display:block;color:#cfe6dc;font-size:14px}
+.note{font-size:14px;color:#cfe6dc;margin:22px 0 0;max-width:80ch}
+.note a{color:#fff}
+</style>
+<section class="band guide" aria-labelledby="guideH">
+ <div class="wrap">
+  <h2 id="guideH">What the checker looks for</h2>
+  <p class="hint">Words and E-numbers, including Australian-style codes in brackets such as “emulsifier (471)”.</p>
+  <div class="cols">
+   <div><h3><span class="dot d-haram"></span>Non-Halal</h3><ul id="gRed"></ul></div>
+   <div><h3><span class="dot d-doubt"></span>Doubtful — depends on the source</h3><ul id="gAmb"></ul></div>
+  </div>
+  <p class="note">This app is a helper, not a fatwa or a certification. Product data comes from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, which is entered by volunteers and can be wrong or out of date, and makers change recipes. A current halal certification from a recognised certifier is the reliable sign; when in doubt, ask the maker or the certifier.</p>
+ </div>
+</section>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const VEG=/veg|plant|palm|sunflower|soy|canola|rapeseed|coconut|non-animal|microbial|synthetic/;
+
+/* ---------- strictness settings ---------- */
+const SET=[
+ {k:'meat',d:true,t:'Flag meat and animal fat without certification',s:'Beef, chicken, lamb, tallow and similar must be halal-slaughtered.'},
+ {k:'dairy',d:true,t:'Flag cheese, whey and enzymes',s:'Rennet and enzymes used in cheese can come from non-halal animals.'},
+ {k:'flav',d:false,t:'Flag unspecified “flavours”',s:'Strict: flavourings can hide alcohol or animal ingredients.'},
+ {k:'shellac',d:false,t:'Accept shellac (904) and confectioner’s glaze',s:'An insect resin many scholars permit.'},
+ {k:'trace',d:false,t:'Treat trace alcohol in flavourings as doubtful, not non-halal',s:'Some scholars permit tiny amounts used as a carrier, e.g. vanilla extract.'}
+];
+const S={};SET.forEach(x=>S[x.k]=x.d);
+try{Object.assign(S,JSON.parse(localStorage.getItem('hc-rules')||'{}'))}catch(e){}
+
+/* ---------- ingredient rules ---------- */
+const WORDS=[
+ {re:/\b(pork|pig|pigs|swine|porcine|bacon|lard|ham|prosciutto|pancetta|gammon)\b/g,lv:'red',n:'Pork',w:'Pork and anything from pigs is non-halal.'},
+ {re:/\bgelatine?\b/g,lv:'red',n:'Gelatine',w:'Usually from pork or non-halal cattle unless it says halal or fish.',gel:1},
+ {re:/\b(wine|beer|lager|rum|brandy|whiske?y|vodka|liqueur|liquor|sake|mirin|sherry|bourbon|cognac|champagne)\b/g,lv:'red',n:'Alcoholic drink',w:'An alcoholic drink is an ingredient.',drink:1},
+ {re:/\b(alcohol|ethanol)\b/g,lv:'red',n:'Alcohol',w:'Added alcohol.',alc:1},
+ {re:/\b(carmine|cochineal|carminic acid)\b/g,lv:'red',n:'Carmine / cochineal',w:'Red colour from crushed insects; most authorities do not accept it.'},
+ {re:/\bblood\b/g,lv:'red',n:'Blood',w:'Blood is non-halal.'},
+ {re:/\b(salami|pepperoni|chorizo|mortadella)\b/g,lv:'amber',n:'Cured sausage',w:'Often made with pork — check which meat.'},
+ {re:/\b(beef|chicken|lamb|mutton|veal|turkey|duck|goat|meat|poultry|tallow|dripping|suet|animal fat|animal shortening)\b/g,lv:'amber',n:'Meat or animal fat',w:'Only halal if the animal was halal-slaughtered — look for certification.',set:'meat',free:1},
+ {re:/\b(glycerol|glycerine|glycerin)\b/g,lv:'amber',n:'Glycerol',w:'Can come from animal fat or plants.',veg:1},
+ {re:/\b(mono- ?and di-?glycerides|diglycerides|monoglycerides)\b/g,lv:'amber',n:'Mono- and diglycerides',w:'Common emulsifier made from animal or plant fat.',veg:1},
+ {re:/\b(stearic acid|magnesium stearate|calcium stearate|polysorbate)\b/g,lv:'amber',n:'Stearate / polysorbate',w:'Fatty acids that can be animal-derived.',veg:1},
+ {re:/\b(l-cysteine|cysteine)\b/g,lv:'amber',n:'L-cysteine',w:'Can be made from feathers or hair.',veg:1},
+ {re:/\b(rennet|lipase|pepsin|enzymes?)\b/g,lv:'amber',n:'Enzymes / rennet',w:'Cheese-making enzymes can come from non-halal animals.',set:'dairy',veg:1},
+ {re:/\b(whey|cheese)\b/g,lv:'amber',n:'Whey / cheese',w:'Made with rennet that may be animal-derived.',set:'dairy',veg:1},
+ {re:/\bcollagen\b/g,lv:'amber',n:'Collagen',w:'From animal skin or bones, or fish.',veg:1},
+ {re:/\bvanilla extract\b/g,lv:'amber',n:'Vanilla extract',w:'Usually made with alcohol.',notIf:'trace'},
+ {re:/\b(shellac|confectioner'?s glaze)\b/g,lv:'amber',n:'Shellac',w:'Insect resin used as a glaze; scholars differ.',notIf:'shellac'},
+ {re:/\b(natural )?flavou?r(s|ings?)?\b/g,lv:'amber',n:'Flavours',w:'Unspecified flavours can contain alcohol or animal ingredients.',set:'flav'},
+ {re:/\bshortening\b/g,lv:'amber',n:'Shortening',w:'Fat that may be animal-based if not stated.',veg:1}
+];
+const C=(lv,n,w)=>({lv,n,w});
+const CODES={
+ '120':C('red','Carmine / cochineal','Red colour from crushed insects.'),
+ '441':C('red','Gelatine','Usually from pork or non-halal cattle.'),
+ '542':C('red','Edible bone phosphate','Made from animal bones.'),
+ '422':C('amber','Glycerol','Animal fat or plants.'),
+ '470':C('amber','Fatty acid salts','Animal or plant fat.'),
+ '471':C('amber','Mono- and diglycerides','Animal or plant fat.'),
+ '472':C('amber','Esters of mono- and diglycerides','Animal or plant fat.'),
+ '473':C('amber','Sucrose esters','Fatty acids, animal or plant.'),
+ '474':C('amber','Sucroglycerides','Fatty acids, animal or plant.'),
+ '475':C('amber','Polyglycerol esters','Fatty acids, animal or plant.'),
+ '477':C('amber','Propylene glycol esters','Fatty acids, animal or plant.'),
+ '481':C('amber','Stearoyl lactylates','Fatty acids, animal or plant.'),
+ '482':C('amber','Stearoyl lactylates','Fatty acids, animal or plant.'),
+ '483':C('amber','Stearyl tartrate','Fatty acids, animal or plant.'),
+ '491':C('amber','Sorbitan esters','Fatty acids, animal or plant.'),
+ '492':C('amber','Sorbitan esters','Fatty acids, animal or plant.'),
+ '493':C('amber','Sorbitan esters','Fatty acids, animal or plant.'),
+ '494':C('amber','Sorbitan esters','Fatty acids, animal or plant.'),
+ '495':C('amber','Sorbitan esters','Fatty acids, animal or plant.'),
+ '430':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '431':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '432':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '433':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '434':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '435':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '436':C('amber','Stearate / polysorbate','Fatty acids, animal or plant.'),
+ '570':C('amber','Stearate / polysorbate','Stearic acid, animal or plant.'),
+ '572':C('amber','Stearate / polysorbate','Magnesium stearate, animal or plant.'),
+ '627':C('amber','Flavour enhancer (guanylate/inosinate)','Sometimes made from meat or fish.'),
+ '631':C('amber','Flavour enhancer (guanylate/inosinate)','Sometimes made from meat or fish.'),
+ '635':C('amber','Flavour enhancer (guanylate/inosinate)','Sometimes made from meat or fish.'),
+ '904':C('amber','Shellac','Insect resin; scholars differ.'),
+ '920':C('amber','L-cysteine','Can be made from feathers or hair.')
+};
+
+function codes(t){
+ const out=[];
+ for(const m of t.matchAll(/\b(?:e|ins)\s?-?(\d{3,4})([a-f])?\b/g))out.push({c:m[1],s:m.index,e:m.index+m[0].length});
+ for(const m of t.matchAll(/\(([^()]{1,160})\)/g))
+  for(const n of m[1].matchAll(/(^|[\s,;])(\d{3,4})([a-f]|\(?[iv]+\)?)?(?=$|[\s,;])/g)){
+   const s=m.index+1+n.index+n[1].length;out.push({c:n[2],s,e:s+n[2].length});
+  }
+ return out;
+}
+
+function analyze(ing,cert,extras){
+ const t=(ing||'').toLowerCase(),F=new Map(),hits=[];
+ const near=(s,e,re,b,a)=>re.test(t.slice(Math.max(0,s-b),e+a));
+ const add=(lv,n,w,s,e,code,ai)=>{
+  let f=F.get(n);if(!f){f={lv,n,w,codes:new Set(),ai};F.set(n,f)}
+  if(lv==='red'){f.lv='red';f.w=w}
+  if(code)f.codes.add(code);
+  if(s!=null)hits.push({s,e,lv});
+ };
+ for(const r of WORDS){
+  if(r.set&&!S[r.set])continue;
+  if(r.notIf&&S[r.notIf])continue;
+  for(const m of t.matchAll(r.re)){
+   const s=m.index,e=s+m[0].length;let lv=r.lv,n=r.n,w=r.w;
+   if(r.veg&&near(s,e,VEG,16,24))continue;
+   if(r.free&&/^[- ]?free/.test(t.slice(e,e+6)))continue;
+   if(r.drink){
+    if(/^\s*vinegar/.test(t.slice(e,e+10)))continue;
+    if(/^\s*(flavou?r|essence|aroma)/.test(t.slice(e,e+12))){lv='amber';n='Drink-named flavour';w='A flavour named after an alcoholic drink; it may or may not contain alcohol.'}
+   }
+   if(r.alc){
+    if(/sugar\s$/.test(t.slice(Math.max(0,s-6),s))||/^[- ]?free/.test(t.slice(e,e+6)))continue;
+    if(S.trace){lv='amber';w='Added alcohol — you treat traces as doubtful, so check how much and why.'}
+   }
+   if(r.gel){
+    if(near(s,e,/halal|fish|marine/,30,30))continue;
+    if(near(s,e,/beef|bovine/,30,30)){lv='amber';w='Beef gelatine is only halal if the cattle were halal-slaughtered.'}
+   }
+   add(lv,n,w,s,e);
+  }
+ }
+ for(const x of codes(t)){
+  const r=CODES[x.c];if(!r)continue;
+  if(x.c==='904'&&S.shellac)continue;
+  if(r.lv==='amber'&&VEG.test(t.slice(x.e,x.e+22)))continue;
+  add(r.lv,r.n,r.w,x.s,x.e,x.c);
+ }
+ for(const x of extras||[]){
+  const nm=String(x.ingredient||'').trim();if(!nm)continue;
+  const low=nm.toLowerCase();
+  if([...F.keys()].some(k=>k.toLowerCase().includes(low)||low.includes(k.toLowerCase())))continue;
+  add('amber',nm,String(x.reason||'May be animal-derived or contain alcohol.'),null,null,null,true);
+ }
+ const list=[...F.values()].sort((a,b)=>(a.lv==='red'?0:1)-(b.lv==='red'?0:1));
+ const red=list.some(f=>f.lv==='red'),amb=list.some(f=>f.lv==='amber'),has=!!t.trim();
+ const k=red&&cert?'conflict':red?'haram':cert?'cert':!has?'none':amb?'doubt':'ok';
+ return {k,list,hits};
+}
+
+const VERD={
+ cert:['Halal certified','A halal certification logo or listing was found — the most reliable sign.'],
+ ok:['No concerns found','Nothing on the ingredient list is questionable, but the product is not certified.'],
+ doubt:['Doubtful (mashbooh)','Some ingredients can be halal or not depending on their source. Check with the maker or look for certification.'],
+ haram:['Non-Halal ingredient found','At least one ingredient is not halal.'],
+ conflict:['Certified, but check','The pack shows a halal logo, yet an ingredient below is normally not halal. Confirm with the certifier.'],
+ none:['Not enough information','No ingredient list was found. Photograph the ingredients panel to check it.']
+};
+
+function highlight(ing,hits){
+ const hs=hits.slice().sort((a,b)=>a.s-b.s);let out='',p=0;
+ for(const h of hs){if(h.s<p)continue;out+=esc(ing.slice(p,h.s))+'<mark class="'+h.lv+'">'+esc(ing.slice(h.s,h.e))+'</mark>';p=h.e}
+ return out+esc(ing.slice(p));
+}
+
+
+
+/* ---------- state + rendering ---------- */
+let cur={src:'example',name:'Fruit gummies',brand:'',barcode:'',ing:$('#ing').value,cert:false};
+let hist=store.get('hc-hist',[]);
+
+function draw(){
+ const a=analyze(cur.ing,cur.cert,[]),[vt,vd]=VERD[a.k];
+ cur.k=a.k;cur.flags=a.list.map(f=>f.n);
+ const h=hist.find(x=>x.id&&x.id===cur.id);
+ const meta=[cur.brand,cur.barcode&&('Barcode '+cur.barcode),{barcode:'From Open Food Facts',photo:'Read from your photo',paste:'Pasted ingredients',history:'From history'}[cur.src]].filter(Boolean);
+ $('#out').innerHTML=
+  (cur.src==='example'?'<p class="lab">Example result — check your own product with the tabs.</p>':'')+
+  '<div class="res v-'+a.k+'"><div class="vb"><h2>'+esc(vt)+'</h2><p>'+esc(vd)+'</p></div><div class="rb">'+
+  '<div class="ph">'+(cur.img?'<img src="'+esc(cur.img)+'" alt="">':'')+'<div><h3>'+esc(cur.name||'Unnamed product')+'</h3><p class="meta">'+meta.map(esc).join(' · ')+'</p></div></div>'+
+  (cur.certNote?'<p class="mark">'+esc(cur.certNote)+'<small>Open Food Facts is filled in by volunteers — check the pack for the logo.</small></p>':'')+
+  '<label class="chk"><input type="checkbox" id="certBox"'+(cur.cert?' checked':'')+'> The pack shows a halal certification logo</label>'+
+  (h&&h.mark?'<p class="mark">Your mark: '+(h.mark==='ok'?'OK to eat':'Avoid')+'</p>':'')+
+  (a.list.length?'<ul class="finds">'+a.list.map(f=>'<li><span class="dot lv-'+f.lv+'"></span><div><b>'+esc(f.n)+'</b>'+(f.codes.size?' <span class="tag">'+[...f.codes].map(esc).join(', ')+'</span>':'')+'<small>'+esc(f.w)+'</small></div></li>').join('')+'</ul>':(cur.ing.trim()?'<p class="meta">No non-halal or doubtful ingredients matched your rules.</p>':''))+
+  (cur.ing.trim()?'<div><p class="lab">Ingredients</p><p class="ingt">'+highlight(cur.ing,a.hits)+'</p></div>':'')+
+  (cur.notes?'<p class="meta">'+esc(cur.notes)+'</p>':'')+
+  (cur.src==='barcode'&&cur.barcode?'<p class="meta"><a href="https://world.openfoodfacts.org/product/'+esc(cur.barcode)+'" target="_blank" rel="noopener">See or fix this product on Open Food Facts</a></p>':'')+
+  '<div class="acts">'+(cur.src==='photo'?'<button class="ghost" id="fixTxt">Fix the text</button>':'')+
+  (cur.id?'<button class="ghost" data-m="ok">Mark OK to eat</button><button class="ghost" data-m="avoid">Mark avoid</button>':'')+'</div>'+
+  '</div></div>';
+ $('#certBox').onchange=e=>{cur.cert=e.target.checked;if(cur.id)save();draw()};
+ const fx=$('#fixTxt');if(fx)fx.onclick=()=>{$('#ing').value=cur.ing;$('#pName').value=cur.name;tab('p-txt');$('#ing').focus()};
+ $('#out').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mark(cur.id,b.dataset.m));
+}
+
+let busyEl=null;
+function busy(msg,stop){
+ $('#out').innerHTML='<div class="busy"><div class="spin"></div><p id="busyMsg"></p></div>';
+ $('#busyMsg').textContent=msg;
+ if(innerWidth<900)$('#out').scrollIntoView({behavior:'smooth'});
+}
+function setBusy(msg){const m=$('#busyMsg');if(m)m.textContent=msg}
+function fail(msg){$('#out').innerHTML='<div class="err"><b>Couldn’t check that</b><p style="margin:6px 0 0"></p></div>';$('#out .err p').textContent=msg}
+
+/* ---------- tabs ---------- */
+function tab(id){document.querySelectorAll('[role=tab]').forEach(x=>{x.setAttribute('aria-selected',x.dataset.p===id);$('#'+x.dataset.p).hidden=x.dataset.p!==id});if(id!=='p-bar')stopScan()}
+document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>tab(b.dataset.p));
+document.querySelectorAll('label[tabindex]').forEach(l=>l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.click()}});
+
+/* ---------- paste ---------- */
+function fromPaste(){
+ const keep=cur.src==='paste'?cur.cert:false;
+ cur={src:'paste',name:$('#pName').value.trim()||'Pasted ingredients',brand:'',barcode:'',ing:$('#ing').value,cert:keep};
+ draw();$('#saveTxt').textContent='Save to history';
+}
+['#ing','#pName'].forEach(s=>$(s).addEventListener('input',fromPaste));
+$('#saveTxt').onclick=()=>{if(cur.src!=='paste')fromPaste();cur.id=cur.id||'p'+Date.now();save();draw();$('#saveTxt').textContent='Saved'};
+
+/* ---------- barcode: live camera ---------- */
+let qr=null;
+const FMT=()=>{const F=window.Html5QrcodeSupportedFormats;return F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]:undefined};
+async function startScan(){
+ if(!window.Html5Qrcode)return fail('The scanner didn’t load. Check your internet connection, or type the barcode number.');
+ $('#scanBox').hidden=false;$('#scanBtn').hidden=true;
+ try{
+  qr=qr||new Html5Qrcode('reader',{formatsToSupport:FMT(),verbose:false});
+  await qr.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(Math.min(w*.85,340)),height:Math.floor(Math.min(h*.5,170))})},code=>{stopScan();$('#barNum').value=code;lookup(code)},()=>{});
+ }catch(e){stopScan();fail('Couldn’t open the camera. Allow camera access for this site in your browser settings, or use a photo of the barcode instead.')}
+}
+async function stopScan(){
+ $('#scanBox').hidden=true;$('#scanBtn').hidden=false;
+ try{if(qr&&qr.isScanning)await qr.stop()}catch(e){}
+}
+$('#scanBtn').onclick=startScan;
+$('#scanStop').onclick=stopScan;
+
+/* ---------- barcode: photo or typed ---------- */
+$('#barFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ busy('Reading the barcode…');
+ let code='';
+ if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']}).detect(await createImageBitmap(f));code=r[0]?r[0].rawValue:''}catch(err){}}
+ if(!code&&window.Html5Qrcode){try{code=await new Html5Qrcode('qrfile',{formatsToSupport:FMT(),verbose:false}).scanFile(f,false)}catch(err){}}
+ if(!code)return fail('Couldn’t find a barcode in that photo. Try again closer and straight on, or type the number under the barcode.');
+ $('#barNum').value=code;lookup(code);
+};
+$('#barForm').onsubmit=e=>{e.preventDefault();const c=$('#barNum').value.replace(/\D/g,'');if(c.length<6)return fail('Type the full number printed under the barcode (usually 8–13 digits).');lookup(c)};
+
+async function lookup(code){
+ busy('Looking up barcode '+code+'…');
+ try{
+  const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_en,brands,ingredients_text,ingredients_text_en,labels,labels_tags,image_front_small_url');
+  const j=await r.json();
+  const old=hist.find(x=>x.id==='b'+code);
+  if(j.status!==1||!j.product){
+   cur={src:'barcode',barcode:code,name:'Product not in the database',brand:'',ing:'',cert:old?old.cert:false,notes:'This barcode isn’t in Open Food Facts yet. Use the Label photo tab to read the ingredients from the pack.'};
+   draw();return;
+  }
+  const p=j.product,tags=Array.isArray(p.labels_tags)?p.labels_tags:[];
+  const htags=tags.filter(t=>/halal/i.test(t));
+  const halal=htags.length>0||/halal/i.test(String(p.labels||''));
+  const img=String(p.image_front_small_url||'');
+  const ing=String(p.ingredients_text_en||p.ingredients_text||'');
+  cur={src:'barcode',id:'b'+code,barcode:code,name:String(p.product_name_en||p.product_name||'Unnamed product'),brand:String(p.brands||'').split(',')[0].trim(),ing,
+   cert:old?old.cert:halal,certNote:halal?'Listed as halal on Open Food Facts'+(htags.length?' ('+htags.map(t=>t.replace(/^[a-z]{2}:/,'').replace(/-/g,' ')).join(', ')+')':''):'',
+   img:/^https:\/\/images\.openfoodfacts\.org\//.test(img)?img:'',
+   notes:ing?'':'The ingredient list isn’t in the database. Use the Label photo tab to read it from the pack.'};
+  draw();save();
+ }catch(e){fail('Couldn’t reach the product database. Check your internet connection and try again.')}
+}
+
+/* ---------- label photo: on-device OCR ---------- */
+let pics=[],tess=null;
+$('#picFile').onchange=e=>{
+ pics=[...pics,...e.target.files].slice(-3);e.target.value='';
+ $('#thumbs').innerHTML='';
+ pics.forEach(f=>{const i=document.createElement('img');i.alt='Selected photo';i.src=URL.createObjectURL(f);$('#thumbs').append(i)});
+ $('#picMore').hidden=!pics.length;
+};
+function loadTess(){return tess||(tess=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{tess=null;no()};document.head.append(s)}))}
+async function prep(f){
+ try{const b=await createImageBitmap(f),s=Math.min(1,2200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.drawImage(b,0,0,c.width,c.height);return c}catch(e){return f}
+}
+function extractIng(t){
+ t=t.replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+ const m=t.match(/ingredients?\s*[:;.\-]?\s*/i);
+ if(m)t=t.slice(m.index+m[0].length);
+ const end=t.search(/\b(allergen|allergy advice|contains\s*:|may contain|nutrition|storage|store in|best before|made in|product of|manufactured)/i);
+ if(end>20)t=t.slice(0,end);
+ return t.trim();
+}
+$('#picGo').onclick=async()=>{
+ if(!pics.length)return;
+ busy('Loading the text reader… (first time only, about 5 MB)');
+ try{
+  const T=await loadTess();let all='';
+  for(let i=0;i<pics.length;i++){
+   setBusy('Reading photo '+(i+1)+' of '+pics.length+'…');
+   const r=await T.recognize(await prep(pics[i]),'eng',{logger:m=>{if(m.status==='recognizing text')setBusy('Reading photo '+(i+1)+' of '+pics.length+'… '+Math.round(m.progress*100)+'%')}});
+   all+=' '+r.data.text;
+  }
+  const ing=extractIng(all);
+  if(ing.length<8)return fail('Couldn’t read any text. Try a closer, flatter photo in good light, or paste the ingredients.');
+  cur={src:'photo',id:'p'+Date.now(),name:$('#picName').value.trim()||'Photographed product',brand:'',barcode:'',ing,cert:false,
+   notes:'Text read from a photo can have mistakes — tap “Fix the text” to correct it.'+(/halal/i.test(all)?' The word “halal” appears in your photo: tick the box above if it’s a certification logo.':'')};
+  draw();save();
+ }catch(e){fail('The text reader couldn’t run. Check your internet connection (it loads once), or paste the ingredients instead.')}
+};
+
+/* ---------- history (this device) ---------- */
+function save(){
+ if(!cur.id)return;
+ const old=hist.find(x=>x.id===cur.id)||{};
+ const d={id:cur.id,name:cur.name,brand:cur.brand||'',barcode:cur.barcode||'',ing:(cur.ing||'').slice(0,3000),cert:!!cur.cert,certNote:cur.certNote||'',img:cur.img||'',k:analyze(cur.ing,cur.cert,[]).k,at:Date.now(),mark:old.mark||''};
+ hist=[d,...hist.filter(x=>x.id!==cur.id)].slice(0,60);store.set('hc-hist',hist);drawHist();
+}
+function mark(id,m){const h=hist.find(x=>x.id===id);if(!h){save();return mark(id,m)}h.mark=m;store.set('hc-hist',hist);drawHist();draw()}
+function drawHist(){
+ const ul=$('#hist');
+ if(!hist.length){ul.innerHTML='';$('#histMsg').textContent='Nothing saved yet. Products you check are saved on this phone only.';return}
+ $('#histMsg').textContent='Saved on this phone only. Tap a product to see its result again.';
+ ul.innerHTML=hist.map(h=>'<li><span class="dot d-'+({conflict:'doubt',none:'ok'}[h.k]||esc(h.k))+'"></span><button class="nm" data-o="'+esc(h.id)+'">'+esc(h.name||'Unnamed product')+'<small>'+esc((VERD[h.k]||VERD.none)[0])+(h.mark?' · your mark: '+(h.mark==='ok'?'OK':'avoid'):'')+' · '+esc(new Date(h.at).toLocaleDateString())+'</small></button><button class="x" data-d="'+esc(h.id)+'" aria-label="Remove from history">Remove</button></li>').join('');
+ ul.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const h=hist.find(x=>x.id===b.dataset.o);if(!h)return;cur={src:'history',id:h.id,name:h.name,brand:h.brand,barcode:h.barcode,ing:h.ing||'',cert:h.cert,certNote:h.certNote,img:h.img};draw();$('#out').scrollIntoView({behavior:'smooth'})});
+ ul.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{hist=hist.filter(x=>x.id!==b.dataset.d);store.set('hc-hist',hist);drawHist()});
+}
+
+/* ---------- rules UI ---------- */
+$('#rules').innerHTML=SET.map(x=>'<label class="chk"><input type="checkbox" id="r-'+x.k+'"'+(S[x.k]?' checked':'')+'><span>'+esc(x.t)+'<small>'+esc(x.s)+'</small></span></label>').join('');
+SET.forEach(x=>$('#r-'+x.k).onchange=e=>{S[x.k]=e.target.checked;store.set('hc-rules',S);draw();drawGuide()});
+
+/* ---------- guide ---------- */
+function drawGuide(){
+ const g={red:new Map(),amber:new Map()};
+ WORDS.forEach(r=>{if(!g[r.lv].has(r.n))g[r.lv].set(r.n,{w:r.w,c:new Set()})});
+ Object.entries(CODES).forEach(([c,r])=>{if(!g[r.lv].has(r.n))g[r.lv].set(r.n,{w:r.w,c:new Set()});g[r.lv].get(r.n).c.add(c)});
+ const li=m=>[...m].map(([n,v])=>'<li><b>'+esc(n)+'</b>'+(v.c.size?' · '+[...v.c].map(esc).join(', '):'')+'<small>'+esc(v.w)+'</small></li>').join('');
+ $('#gRed').innerHTML=li(g.red);$('#gAmb').innerHTML=li(g.amber);
+}
+
+/* ---------- share ---------- */
+$('#share').onclick=async()=>{
+ const url=location.origin+location.pathname;
+ try{if(navigator.share){await navigator.share({title:'Halal check',text:'Check if food is halal by scanning the barcode',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);$('#share').textContent='Link copied'}catch(e){$('#share').textContent=url}
+};
+
+drawGuide();drawHist();draw();
+}
+</script>
+</body>
+</html>
