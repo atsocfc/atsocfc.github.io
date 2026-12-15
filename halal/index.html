@@ -78,6 +78,13 @@ textarea{min-height:150px;resize:vertical}
 .ghost{background:transparent;color:var(--gi);border:1.5px solid currentColor}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+.step{margin:14px 0 8px;font-size:15px}
+#crop{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px;overflow:hidden;cursor:crosshair}
+#cropImg{width:100%;height:auto;display:block;pointer-events:none}
+#box{position:absolute;border:3px solid var(--acc);background:rgba(240,162,2,.18);border-radius:6px;pointer-events:none}
+.tips{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}
+details.raw summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center}
+details.raw p{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 #scanBox{margin-top:12px;display:grid;gap:10px}
 #reader{border-radius:14px;overflow:hidden;background:#000;min-height:200px}
 #reader video{width:100%!important;height:auto!important;display:block}
@@ -114,17 +121,19 @@ textarea{min-height:150px;resize:vertical}
 
    <div class="pane" id="p-pic" role="tabpanel" hidden>
     <h2>Photograph the ingredients</h2>
-    <p class="hint">For products that aren’t in the database. Take a close, flat, well-lit photo of the ingredients list. The text is read on your phone — nothing is uploaded.</p>
+    <p class="hint">Turn the pack over and photograph the panel that starts with <b>“Ingredients”</b> — close up, flat, in good light, no glare. The text is read on your phone; nothing is uploaded.</p>
     <label class="big" for="picFile" tabindex="0">
      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h4l2-3h8l2 3h4v13H4z"/><circle cx="14" cy="15" r="4.5"/></svg>
      Take or choose photo
     </label>
-    <input type="file" id="picFile" accept="image/*" multiple hidden>
-    <div class="thumbs" id="thumbs"></div>
+    <input type="file" id="picFile" accept="image/*" hidden>
     <div id="picMore" hidden>
+     <p class="step"><b>Drag a box around just the ingredients list</b> — this makes reading much more accurate.</p>
+     <div id="crop"><img id="cropImg" alt="Your photo"><div id="box" hidden></div></div>
+     <div style="height:10px"></div>
      <input type="text" id="picName" placeholder="Product name (optional)" aria-label="Product name">
      <div style="height:10px"></div>
-     <button class="sec" id="picGo">Read and check</button>
+     <div class="row"><button class="sec" id="picGo">Read ingredients</button><button class="ghost" id="cropClear" hidden>Clear box</button></div>
     </div>
    </div>
 
@@ -499,16 +508,57 @@ async function lookup(code){
 }
 
 /* ---------- label photo: on-device OCR ---------- */
-let pics=[],tess=null;
+let pic=null,picUrl='',sel=null,tess=null,worker=null;
 $('#picFile').onchange=e=>{
- pics=[...pics,...e.target.files].slice(-3);e.target.value='';
- $('#thumbs').innerHTML='';
- pics.forEach(f=>{const i=document.createElement('img');i.alt='Selected photo';i.src=URL.createObjectURL(f);$('#thumbs').append(i)});
- $('#picMore').hidden=!pics.length;
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ pic=f;if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(f);
+ $('#cropImg').src=picUrl;sel=null;$('#box').hidden=true;$('#cropClear').hidden=true;
+ $('#picMore').hidden=false;
 };
+/* drag a box on the photo */
+{
+ const wrap=$('#crop'),box=$('#box');let st=null;
+ const pt=e=>{const r=wrap.getBoundingClientRect();return{x:Math.max(0,Math.min(r.width,e.clientX-r.left)),y:Math.max(0,Math.min(r.height,e.clientY-r.top)),W:r.width,H:r.height}};
+ const show=(a,b)=>{const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});box.hidden=false;return{x,y,w,h}};
+ wrap.addEventListener('pointerdown',e=>{st=pt(e);wrap.setPointerCapture(e.pointerId);show(st,st)});
+ wrap.addEventListener('pointermove',e=>{if(st)show(st,pt(e))});
+ const end=e=>{if(!st)return;const p=pt(e),r=show(st,p);st=null;
+  if(r.w<24||r.h<16){box.hidden=true;sel=null;$('#cropClear').hidden=true;return}
+  sel={x:r.x/p.W,y:r.y/p.H,w:r.w/p.W,h:r.h/p.H};$('#cropClear').hidden=false};
+ wrap.addEventListener('pointerup',end);wrap.addEventListener('pointercancel',()=>{st=null});
+ $('#cropClear').onclick=()=>{sel=null;box.hidden=true;$('#cropClear').hidden=true};
+}
 function loadTess(){return tess||(tess=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{tess=null;no()};document.head.append(s)}))}
-async function prep(f){
- try{const b=await createImageBitmap(f),s=Math.min(1,2200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.drawImage(b,0,0,c.width,c.height);return c}catch(e){return f}
+let ocrLabel='Reading';
+async function getWorker(){
+ if(worker)return worker;
+ const T=await loadTess();
+ worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')setBusy(ocrLabel+'… '+Math.round(m.progress*100)+'%')}});
+ return worker;
+}
+/* crop, enlarge small text, greyscale and stretch contrast (optionally inverted for light text on dark) */
+function prep(bmp,s,invert){
+ const sx=s?s.x*bmp.width:0,sy=s?s.y*bmp.height:0,sw=s?s.w*bmp.width:bmp.width,sh=s?s.h*bmp.height:bmp.height;
+ const k=Math.min(s?3:1,(s?2200:2400)/Math.max(sw,sh));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));
+ const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(bmp,sx,sy,sw,sh,0,0,c.width,c.height);
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data,hist=new Uint32Array(256),n=d.length/4;
+ for(let i=0;i<d.length;i+=4){const l=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000|0;d[i]=l;hist[l]++}
+ let lo=0,hi=255,acc=0;for(;lo<255&&(acc+=hist[lo])<n*.02;lo++);acc=0;for(;hi>0&&(acc+=hist[hi])<n*.02;hi--);
+ const span=Math.max(1,hi-lo);
+ for(let i=0;i<d.length;i+=4){let v=(d[i]-lo)*255/span;v=v<0?0:v>255?255:v;if(invert)v=255-v;d[i]=d[i+1]=d[i+2]=v}
+ x.putImageData(im,0,0);return c;
+}
+function quality(text,conf){
+ const toks=text.split(/\s+/).filter(Boolean);
+ const ok=toks.filter(t=>/^\(?([A-Za-z][a-z]{2,}|[A-Z]{3,}|\d{3,4}[a-f]?)[),.;:%]*$/.test(t)).length;
+ const ratio=toks.length?ok/toks.length:0,kw=/ingredient/i.test(text);
+ return{good:(conf>=60&&ratio>=.5)||(kw&&conf>=50&&ratio>=.4),score:conf/100+ratio,kw};
+}
+function unreadable(raw,noList){
+ $('#out').innerHTML='<div class="err"><b>'+(noList?'No ingredients list found':'Couldn’t read the ingredients')+'</b><p style="margin:6px 0 0">'+(noList?'The app read some text, but it doesn’t look like an ingredients list, so it won’t guess. Try again:':'The text in this photo didn’t come out clearly, so the app won’t guess. Try again:')+'</p><ul class="tips"><li>Photograph the <b>back</b> of the pack, where it says “Ingredients” — the front doesn’t list them.</li><li>Fill the screen with the list, hold steady and avoid shine from the packet.</li><li>Drag a box around just the list before tapping Read.</li><li>Or scan the barcode, or type the ingredients in the Paste list tab.</li></ul><div class="acts" style="margin-top:12px"><button class="sec" id="again">Try another photo</button><button class="ghost" id="toBar">Scan barcode</button><button class="ghost" id="toTxt">Type it in</button></div>'+(raw.trim()?'<details class="raw"><summary>What the reader saw</summary><p></p></details>':'')+'</div>';
+ const p=$('#out details p');if(p)p.textContent=raw.trim().slice(0,600);
+ $('#again').onclick=()=>$('#picFile').click();$('#toBar').onclick=()=>tab('p-bar');$('#toTxt').onclick=()=>{tab('p-txt');$('#ing').value='';$('#ing').focus()};
 }
 function extractIng(t){
  t=t.replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
@@ -519,21 +569,27 @@ function extractIng(t){
  return t.trim();
 }
 $('#picGo').onclick=async()=>{
- if(!pics.length)return;
- busy('Loading the text reader… (first time only, about 5 MB)');
+ if(!pic)return;
+ busy(worker?'Reading…':'Loading the text reader… (first time only)');
  try{
-  const T=await loadTess();let all='';
-  for(let i=0;i<pics.length;i++){
-   setBusy('Reading photo '+(i+1)+' of '+pics.length+'…');
-   const r=await T.recognize(await prep(pics[i]),'eng',{logger:m=>{if(m.status==='recognizing text')setBusy('Reading photo '+(i+1)+' of '+pics.length+'… '+Math.round(m.progress*100)+'%')}});
-   all+=' '+r.data.text;
+  const bmp=await createImageBitmap(pic),w=await getWorker();
+  await w.setParameters({tessedit_pageseg_mode:sel?'6':'3'});
+  ocrLabel='Reading';
+  let r=await w.recognize(prep(bmp,sel,false)),best={text:r.data.text,conf:r.data.confidence};
+  let q=quality(best.text,best.conf);
+  if(!q.good){
+   ocrLabel='Trying again with light-on-dark text';
+   r=await w.recognize(prep(bmp,sel,true));
+   const q2=quality(r.data.text,r.data.confidence);
+   if(q2.score>q.score){best={text:r.data.text,conf:r.data.confidence};q=q2}
   }
-  const ing=extractIng(all);
-  if(ing.length<8)return fail('Couldn’t read any text. Try a closer, flatter photo in good light, or paste the ingredients.');
+  const ing=extractIng(best.text);
+  if(!q.good||ing.length<8)return unreadable(best.text);
+  if(!q.kw&&(ing.match(/,/g)||[]).length<3)return unreadable(best.text,true);
   cur={src:'photo',id:'p'+Date.now(),name:$('#picName').value.trim()||'Photographed product',brand:'',barcode:'',ing,cert:false,
-   notes:'Text read from a photo can have mistakes — tap “Fix the text” to correct it.'+(/halal/i.test(all)?' The word “halal” appears in your photo: tick the box above if it’s a certification logo.':'')};
+   notes:(q.kw?'':'The word “Ingredients” wasn’t found — make sure this is the ingredients list. ')+'Text read from a photo can have mistakes — tap “Fix the text” to correct it.'+(/halal/i.test(best.text)?' The word “halal” appears in your photo: tick the box above if it’s a certification logo.':'')};
   draw();save();
- }catch(e){fail('The text reader couldn’t run. Check your internet connection (it loads once), or paste the ingredients instead.')}
+ }catch(e){fail('The text reader couldn’t run. Check your internet connection (it loads once), or type the ingredients in the Paste list tab.')}
 };
 
 /* ---------- history (this device) ---------- */
